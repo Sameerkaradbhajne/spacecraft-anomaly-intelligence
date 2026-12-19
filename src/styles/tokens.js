@@ -21,29 +21,10 @@ export const FONTS = {
   mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
 };
 
-export const TYPE_SCALE = {
-  hero: 'clamp(4rem, 11vw, 11.25rem)', // 64px -> 180px
-  h1: 'clamp(3rem, 7vw, 6rem)',
-  h2: 'clamp(2.25rem, 4.5vw, 4rem)',
-  h3: 'clamp(1.5rem, 2.5vw, 2.25rem)',
-  label: '0.6875rem', // 11px
-  micro: '0.625rem', // 10px
-  body: '0.8125rem', // 13px
-  stat: 'clamp(2rem, 3.5vw, 3.25rem)',
-};
-
-export const SPACING = {
-  navHeight: '56px',
-  sectionY: 'clamp(4rem, 8vw, 7.5rem)',
-  gutter: '1px',
-  panelPad: '1.25rem',
-  containerMax: '1600px',
-};
-
 export const MOTION = {
-  easeOut: [0.22, 1, 0.36, 1],
-  revealDuration: 0.5,
-  lineDuration: 0.7,
+  easeOut: [0.16, 1, 0.3, 1],
+  revealDuration: 0.65,
+  lineDuration: 0.8,
   invertTransition: '120ms linear',
 };
 

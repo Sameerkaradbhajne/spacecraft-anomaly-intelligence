@@ -142,6 +142,7 @@ const anomalies = [
 const telemetryLines = ['timestamp,batt_v,temp_c,current_a,gyro_rads,solar_w,wheel_rpm'];
 const scoreLines = ['timestamp,anomaly_score'];
 const timestamps = new Array(ROWS);
+const scoresArr = new Array(ROWS);
 
 for (let i = 0; i < ROWS; i++) {
   const ts = new Date(START_MS + i * 60_000).toISOString();
@@ -222,10 +223,13 @@ for (let i = 0; i < ROWS; i++) {
     ].join(',')
   );
 
-  scoreLines.push(`${ts},${round(score, 4)}`);
+  const finalScore = round(score, 4);
+  scoresArr[i] = finalScore;
+  scoreLines.push(`${ts},${finalScore}`);
 }
 
 // Normalize channel_contributions to sum to exactly 1.0000
+// and compute peak_score directly from the generated anomaly_scores slice.
 const alerts = anomalies.map((a) => {
   const contribs = {
     batt_v: 0,
@@ -248,12 +252,17 @@ const alerts = anomalies.map((a) => {
     }
   });
 
+  let actualPeak = 0;
+  for (let i = a.startIdx; i <= a.endIdx; i++) {
+    if (scoresArr[i] > actualPeak) actualPeak = scoresArr[i];
+  }
+
   return {
     id: a.id,
     type: a.type,
     start_time: timestamps[a.startIdx],
     end_time: timestamps[a.endIdx],
-    peak_score: a.peak_score,
+    peak_score: round(actualPeak, 4),
     severity: a.severity,
     channel_contributions: contribs,
   };

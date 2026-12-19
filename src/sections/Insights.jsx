@@ -1,5 +1,8 @@
 import { useMemo } from 'react';
 import { Section, Tag } from '../components';
+import { Figure } from '../components/Figure';
+import { useFilters } from '../data/FilterContext';
+import { ANOMALY_THRESHOLD, IMAGES_ENABLED } from '../config';
 
 const ORBIT_MIN = 95;
 
@@ -102,13 +105,22 @@ export function Insights({
     };
   }, [telemetry, scores, alerts, channels]);
 
+  const { filterBadgeLabel } = useFilters();
+
   return (
     <Section
       id="insights"
       number="04"
       kicker="SYNTHESIS"
       title="Insights"
-      meta="AUTO-DERIVED / ADAPTER STREAM"
+      meta={
+        <>
+          <Tag variant="outline" className="mb-1.5">
+            {filterBadgeLabel}
+          </Tag>
+          <div>AUTO-DERIVED / ADAPTER STREAM</div>
+        </>
+      }
     >
       {error ? (
         <div className="border border-line-strong bg-surface p-6 font-mono text-xs uppercase text-fg">
@@ -130,22 +142,31 @@ export function Insights({
       ) : (
         <div className="grid grid-cols-1 gap-px border border-line bg-line md:grid-cols-12">
           {/* Insight 01 — wide left */}
-          <article className="group flex flex-col justify-between bg-surface p-6 transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg md:col-span-7 md:p-8">
+          <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-7 md:p-8">
             <div className="flex items-start justify-between gap-4">
               <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
                 01
               </span>
-              <Tag
-                variant="outline"
-                className="group-hover:border-inv-fg group-hover:text-inv-fg"
-              >
-                CHANNEL FREQUENCY
-              </Tag>
+              <div className="flex items-start gap-3">
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-battery.webp"
+                    alt="Spacecraft battery cell array"
+                    width={640}
+                    height={640}
+                    crosshairs={false}
+                    className="hidden w-14 shrink-0 sm:block"
+                  />
+                ) : null}
+                <Tag variant="outline">
+                  CHANNEL FREQUENCY
+                </Tag>
+              </div>
             </div>
 
             <div className="my-8">
-              <p className="font-mono text-xs leading-relaxed text-fg-muted group-hover:text-inv-fg">
-                <strong className="font-medium text-fg group-hover:text-inv-fg">
+              <p className="font-sans text-sm leading-relaxed text-fg-muted">
+                <strong className="font-mono text-xs font-medium text-fg">
                   {computed.topChannel.key.toUpperCase()}
                 </strong>{' '}
                 appears most frequently across flagged windows ({computed.topChannel.count} of{' '}
@@ -155,20 +176,18 @@ export function Insights({
             </div>
 
             {/* Mini monochrome horizontal bar strip */}
-            <div className="space-y-2 border-t border-line pt-4 group-hover:border-inv-fg">
+            <div className="space-y-2 border-t border-line pt-4">
               {computed.chHits.slice(0, 4).map((item, idx) => {
                 const pct = Math.max(8, (item.count / Math.max(alerts.length, 1)) * 100);
                 return (
                   <div key={item.key} className="grid grid-cols-[88px_1fr_28px] items-center gap-3 font-mono text-micro tabular">
-                    <span className="text-fg-muted group-hover:text-inv-fg">
+                    <span className="text-fg-muted">
                       {item.key.toUpperCase()}
                     </span>
-                    <div className="h-2 w-full border border-line bg-bg group-hover:border-inv-fg group-hover:bg-inv-bg">
+                    <div className="h-2 w-full border border-line bg-bg">
                       <div
                         className={`h-full ${
-                          idx === 0
-                            ? 'bg-fg group-hover:bg-inv-fg'
-                            : 'bg-ash group-hover:bg-inv-fg'
+                          idx === 0 ? 'bg-fg' : 'bg-ash'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -181,23 +200,32 @@ export function Insights({
           </article>
 
           {/* Insight 02 — compact right */}
-          <article className="group flex flex-col justify-between bg-surface p-6 transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg md:col-span-5 md:p-8">
+          <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-5 md:p-8">
             <div className="flex items-start justify-between gap-4">
               <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
                 02
               </span>
-              <Tag
-                variant="outline"
-                className="group-hover:border-inv-fg group-hover:text-inv-fg"
-              >
-                ORBIT PHASE
-              </Tag>
+              <div className="flex items-start gap-3">
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-orbit.webp"
+                    alt="Orbital cloud curvature"
+                    width={640}
+                    height={640}
+                    crosshairs={false}
+                    className="hidden w-14 shrink-0 sm:block"
+                  />
+                ) : null}
+                <Tag variant="outline">
+                  ORBIT PHASE
+                </Tag>
+              </div>
             </div>
 
             <div className="my-8">
-              <p className="font-mono text-xs leading-relaxed text-fg-muted group-hover:text-inv-fg">
+              <p className="font-sans text-sm leading-relaxed text-fg-muted">
                 Alert midpoints cluster within orbit quadrant{' '}
-                <strong className="font-medium text-fg group-hover:text-inv-fg">
+                <strong className="font-mono text-xs font-medium text-fg">
                   {computed.peakPhase.label}
                 </strong>{' '}
                 ({computed.peakPhase.count} event{computed.peakPhase.count === 1 ? '' : 's'} on the
@@ -206,23 +234,23 @@ export function Insights({
             </div>
 
             {/* Mini quadrant bar chart */}
-            <div className="grid grid-cols-4 items-end gap-2 border-t border-line pt-4 group-hover:border-inv-fg">
+            <div className="grid grid-cols-4 items-end gap-2 border-t border-line pt-4">
               {computed.phases.map((p) => {
                 const maxC = Math.max(...computed.phases.map((x) => x.count), 1);
                 const h = Math.max(10, Math.round((p.count / maxC) * 52));
                 const isPeak = p.label === computed.peakPhase.label;
                 return (
                   <div key={p.label} className="flex flex-col items-center gap-1.5 font-mono text-micro tabular">
-                    <span className="text-fg-subtle group-hover:text-inv-fg">{p.count}</span>
+                    <span className="text-fg-subtle">{p.count}</span>
                     <div
                       className={`w-full border ${
                         isPeak
-                          ? 'border-fg bg-fg group-hover:border-inv-fg group-hover:bg-inv-fg'
-                          : 'border-line-strong bg-transparent group-hover:border-inv-fg'
+                          ? 'border-fg bg-fg'
+                          : 'border-line-strong bg-transparent'
                       }`}
                       style={{ height: `${h}px` }}
                     />
-                    <span className="text-[9px] text-fg-subtle group-hover:text-inv-fg">
+                    <span className="text-[9px] text-fg-subtle">
                       {p.label}
                     </span>
                   </div>
@@ -232,23 +260,32 @@ export function Insights({
           </article>
 
           {/* Insight 03 — compact left */}
-          <article className="group flex flex-col justify-between bg-surface p-6 transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg md:col-span-5 md:p-8">
+          <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-5 md:p-8">
             <div className="flex items-start justify-between gap-4">
               <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
                 03
               </span>
-              <Tag
-                variant="inverted"
-                className="group-hover:border-inv-fg group-hover:bg-inv-fg group-hover:text-inv-bg"
-              >
-                PEAK SCORE
-              </Tag>
+              <div className="flex items-start gap-3">
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-gyro.webp"
+                    alt="Reaction wheel bearing assembly"
+                    width={640}
+                    height={640}
+                    crosshairs={false}
+                    className="hidden w-14 shrink-0 sm:block"
+                  />
+                ) : null}
+                <Tag variant="inverted">
+                  PEAK SCORE
+                </Tag>
+              </div>
             </div>
 
             <div className="my-8">
-              <p className="font-mono text-xs leading-relaxed text-fg-muted group-hover:text-inv-fg">
+              <p className="font-sans text-sm leading-relaxed text-fg-muted">
                 Maximum anomaly score reached{' '}
-                <strong className="font-medium text-fg group-hover:text-inv-fg">
+                <strong className="font-mono text-xs font-medium text-fg tabular">
                   {computed.peakRow.anomaly_score.toFixed(3)}
                 </strong>{' '}
                 at {formatUtc(computed.peakRow.timestamp)} during{' '}
@@ -258,47 +295,57 @@ export function Insights({
             </div>
 
             {/* Linear threshold gauge */}
-            <div className="border-t border-line pt-4 group-hover:border-inv-fg">
-              <div className="relative h-4 w-full border border-line bg-bg group-hover:border-inv-fg group-hover:bg-inv-bg">
+            <div className="border-t border-line pt-4">
+              <div className="relative h-4 w-full border border-line bg-bg">
                 <div
-                  className="h-full bg-fg group-hover:bg-inv-fg"
+                  className="h-full bg-fg"
                   style={{ width: `${Math.min(100, computed.peakRow.anomaly_score * 100)}%` }}
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute inset-y-0 w-px bg-bg group-hover:bg-inv-bg"
-                  style={{ left: '70%' }}
+                  className="absolute inset-y-0 w-px bg-bg"
+                  style={{ left: `${ANOMALY_THRESHOLD * 100}%` }}
                 />
               </div>
-              <div className="mt-2 flex justify-between font-mono text-micro text-fg-subtle tabular group-hover:text-inv-fg">
+              <div className="mt-2 flex justify-between font-mono text-micro text-fg-subtle tabular">
                 <span>0.00</span>
-                <span>THR 0.70</span>
+                <span>THR {ANOMALY_THRESHOLD.toFixed(2)}</span>
                 <span>{computed.peakRow.anomaly_score.toFixed(2)} / 1.00</span>
               </div>
             </div>
           </article>
 
           {/* Insight 04 — wide right */}
-          <article className="group flex flex-col justify-between bg-surface p-6 transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg md:col-span-7 md:p-8">
+          <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-7 md:p-8">
             <div className="flex items-start justify-between gap-4">
               <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
                 04
               </span>
-              <Tag
-                variant="outline"
-                className="group-hover:border-inv-fg group-hover:text-inv-fg"
-              >
-                DEVIATION MAGNITUDE
-              </Tag>
+              <div className="flex items-start gap-3">
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-thermal.webp"
+                    alt="Thermal louver and MLI foil blanket"
+                    width={640}
+                    height={640}
+                    crosshairs={false}
+                    className="hidden w-14 shrink-0 sm:block"
+                  />
+                ) : null}
+                <Tag variant="outline">
+                  DEVIATION MAGNITUDE
+                </Tag>
+              </div>
             </div>
 
             <div className="my-8">
-              <p className="font-mono text-xs leading-relaxed text-fg-muted group-hover:text-inv-fg">
+              <p className="font-sans text-sm leading-relaxed text-fg-muted">
                 Largest abnormal mean shift occurs on{' '}
-                <strong className="font-medium text-fg group-hover:text-inv-fg">
+                <strong className="font-mono text-xs font-medium text-fg">
                   {computed.topDev.key}
                 </strong>
-                : <strong className="font-medium text-fg group-hover:text-inv-fg">
+                :{' '}
+                <strong className="font-mono text-xs font-medium text-fg tabular">
                   {computed.topDev.zShift.toFixed(2)}σ
                 </strong>{' '}
                 from nominal baseline ({computed.topDev.normalMean.toFixed(2)} →{' '}
@@ -307,13 +354,13 @@ export function Insights({
             </div>
 
             {/* Compact z-shift comparison table */}
-            <div className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4 group-hover:border-inv-fg group-hover:bg-inv-fg">
+            <div className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4">
               {computed.devs.map((d) => (
                 <div
                   key={d.key}
-                  className="bg-bg px-3 py-2.5 font-mono tabular transition-colors duration-fast group-hover:bg-inv-bg group-hover:text-inv-fg"
+                  className="bg-bg px-3 py-2.5 font-mono tabular"
                 >
-                  <div className="text-micro text-fg-subtle group-hover:text-inv-fg">
+                  <div className="text-micro text-fg-subtle">
                     {d.key}
                   </div>
                   <div className="mt-1 text-lg leading-none">

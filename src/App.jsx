@@ -1,27 +1,70 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CustomCursor, TopNav } from './components';
-import { Alerts, Hero, Insights, Overview, Telemetry } from './sections';
+import { InterludeBand } from './components/InterludeBand';
+import { IntroCurtain } from './components/IntroCurtain';
+import { ScrollProgress } from './components/ScrollProgress';
+import { Hero } from './sections/Hero';
+import { Overview } from './sections/Overview';
+import { Insights } from './sections/Insights';
 import { useData } from './hooks/useData';
 import { useFilters } from './data/FilterContext';
-import { useLenis } from './hooks/useLenis';
+import { useLenisScroll } from './hooks/LenisContext';
 import { useTheme } from './hooks/useTheme';
+import { IMAGES_ENABLED, INTRO_ENABLED, TEAM_NAME, computeHealthStatus } from './config';
+
+// Code-split heavy Plotly sections so initial paint stays light
+const Telemetry = lazy(() =>
+  import('./sections/Telemetry').then((m) => ({ default: m.Telemetry }))
+);
+const Alerts = lazy(() =>
+  import('./sections/Alerts').then((m) => ({ default: m.Alerts }))
+);
+
+function SectionSkeleton({ id, label }) {
+  return (
+    <section
+      id={id}
+      role="status"
+      aria-label={`Loading ${label}`}
+      className="relative w-full scroll-mt-nav pt-24 pb-8"
+    >
+      <div className="mb-6 h-px w-full bg-line" />
+      <div className="mb-12 flex items-end justify-between">
+        <div className="skeleton-bar h-10 w-48" />
+        <div className="skeleton-bar h-4 w-28" />
+      </div>
+      <div className="border border-line bg-surface p-5">
+        <div className="skeleton-bar h-3 w-40" />
+        <div className="skeleton-bar my-6 h-64 w-full" />
+        <div className="skeleton-bar h-3 w-28" />
+      </div>
+    </section>
+  );
+}
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
-  useLenis();
+  const { scrollToSection } = useLenisScroll();
 
   const { data, loading: dataLoading, error: dataError, reload } = useData();
   const { selectedChannels, setSelectedChannels, setSelectedAlertId } = useFilters();
   const [activeSection, setActiveSection] = useState('overview');
 
   const { manifest, telemetry, scores, alerts, channels: channelDefs } = data;
+  const initializedRef = useRef(false);
 
-  // Initialize all channels active once loaded via adapter
+  // Initialize all channels active once on first data load only
   useEffect(() => {
-    if (channelDefs.length && selectedChannels.length === 0) {
+    if (!initializedRef.current && channelDefs.length > 0) {
+      initializedRef.current = true;
       setSelectedChannels(channelDefs.map((c) => c.key));
     }
-  }, [channelDefs, selectedChannels.length, setSelectedChannels]);
+  }, [channelDefs, setSelectedChannels]);
+
+  const healthStatus = useMemo(() => {
+    const latestScore = scores.length ? scores[scores.length - 1].anomaly_score : 0;
+    return computeHealthStatus(alerts, latestScore);
+  }, [alerts, scores]);
 
   // Track active nav section while scrolling
   useEffect(() => {
@@ -54,11 +97,8 @@ export default function App() {
         setSelectedAlertId(target.id);
       }
     }
-    const el = document.getElementById('alerts');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, [alerts, setSelectedAlertId]);
+    scrollToSection('alerts');
+  }, [alerts, setSelectedAlertId, scrollToSection]);
 
   const vehicle = manifest?.vehicle ?? 'SAT-07';
   const orbit = manifest?.orbit ?? 4182;
@@ -68,12 +108,19 @@ export default function App() {
       {/* Subtle 4% opacity monochrome film grain */}
       <div className="grain-overlay" aria-hidden="true" />
 
+      {/* 1px top scroll progress rule */}
+      <ScrollProgress />
+
+      {/* Optional session-once mono intro curtain */}
+      {INTRO_ENABLED ? <IntroCurtain /> : null}
+
       {/* Custom difference-mode dot cursor */}
       <CustomCursor />
 
       {/* Fixed monochrome top navigation */}
       <TopNav
         vehicle={vehicle}
+        health={dataLoading ? 'SYNCING' : healthStatus}
         theme={theme}
         onToggleTheme={toggleTheme}
         onDemo={handleDemo}
@@ -87,6 +134,7 @@ export default function App() {
         scores={scores}
         alerts={alerts}
         channels={channelDefs}
+        theme={theme}
         loading={dataLoading}
         error={dataError}
       />
@@ -122,27 +170,36 @@ export default function App() {
             loading={dataLoading}
             error={dataError}
           />
+        </div>
 
-          {/* Section 02: Stacked Monochrome Telemetry + Score + Heatmap + Counts */}
-          <Telemetry
-            telemetry={telemetry}
-            scores={scores}
-            alerts={alerts}
-            channels={channelDefs}
-            theme={theme}
-            loading={dataLoading}
-            error={dataError}
-          />
+        {/* Full-width monochrome editorial interlude band */}
+        {IMAGES_ENABLED ? <InterludeBand /> : null}
 
-          {/* Section 03: Alerts Table + Explainability + Normal vs Abnormal */}
-          <Alerts
-            telemetry={telemetry}
-            alerts={alerts}
-            channels={channelDefs}
-            theme={theme}
-            loading={dataLoading}
-            error={dataError}
-          />
+        <div className="relative z-10 border-x border-line px-4 md:px-6">
+          {/* Section 02: Lazy-loaded Stacked Monochrome Telemetry */}
+          <Suspense fallback={<SectionSkeleton id="telemetry" label="Telemetry" />}>
+            <Telemetry
+              telemetry={telemetry}
+              scores={scores}
+              alerts={alerts}
+              channels={channelDefs}
+              theme={theme}
+              loading={dataLoading}
+              error={dataError}
+            />
+          </Suspense>
+
+          {/* Section 03: Lazy-loaded Alerts Table + Explainability + Normal vs Abnormal */}
+          <Suspense fallback={<SectionSkeleton id="alerts" label="Alerts" />}>
+            <Alerts
+              telemetry={telemetry}
+              alerts={alerts}
+              channels={channelDefs}
+              theme={theme}
+              loading={dataLoading}
+              error={dataError}
+            />
+          </Suspense>
 
           {/* Section 04: Editorial Insights */}
           <Insights
@@ -157,8 +214,23 @@ export default function App() {
       </main>
 
       {/* Editorial monochrome footer */}
-      <footer className="relative border-t border-line bg-bg">
-        <div className="mx-auto max-w-shell border-x border-line px-4 py-12 md:px-6 md:py-16">
+      <footer className="relative overflow-hidden border-t border-line bg-bg">
+        {IMAGES_ENABLED ? (
+          <img
+            src="/images/footer-horizon.webp"
+            alt=""
+            aria-hidden="true"
+            width={1600}
+            height={900}
+            loading="lazy"
+            decoding="async"
+            className={`footer-bg-mask pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom ${
+              theme === 'light' ? 'opacity-[0.09] invert' : 'opacity-[0.2]'
+            }`}
+            style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.8)' }}
+          />
+        ) : null}
+        <div className="relative z-10 mx-auto max-w-shell border-x border-line px-4 py-12 md:px-6 md:py-16">
           <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle tabular">
             <span>{vehicle} / ORBIT {orbit.toLocaleString('en-US')}</span>
             <span>STRICT MONOCHROME SYSTEM</span>
@@ -173,7 +245,7 @@ export default function App() {
           <div className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-6 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle sm:grid-cols-3">
             <div>
               <span className="block text-fg">TEAM</span>
-              <span className="mt-1 block">[TEAM NAME PLACEHOLDER]</span>
+              <span className="mt-1 block">{TEAM_NAME}</span>
             </div>
             <div>
               <span className="block text-fg">DATASET</span>

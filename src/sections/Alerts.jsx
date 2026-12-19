@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { ChartFrame, Panel, Section } from '../components';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
+import { Button, ChartFrame, Panel, Section, Tag } from '../components';
 import { Plot } from '../components/PlotlyChart';
 import { useFilters } from '../data/FilterContext';
+import { getPlotlyTheme } from '../utils/plotlyTheme';
 import { CHART_MONOCHROME, FONTS, PALETTE } from '../styles/tokens';
 
 const SEV_RANK = { LOW: 1, MED: 2, HIGH: 3, CRIT: 4 };
@@ -111,10 +112,28 @@ export function Alerts({
   loading = false,
   error = null,
 }) {
-  const { selectedAlertId, setSelectedAlertId } = useFilters();
+  const {
+    selectedAlertId,
+    setSelectedAlertId,
+    timeRange,
+    filterBadgeLabel,
+  } = useFilters();
   const [sort, setSort] = useState({ key: 'peak_score', dir: 'desc' });
   const [distChannel, setDistChannel] = useState('');
+  const [distMode, setDistMode] = useState('BOX'); // BOX | HIST
+  const [isMobile, setIsMobile] = useState(
+    () => (typeof window !== 'undefined' ? window.innerWidth < 640 : false)
+  );
 
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const plotlyTheme = useMemo(() => getPlotlyTheme(theme), [theme]);
   const palette = theme === 'light' ? CHART_MONOCHROME.light : CHART_MONOCHROME.dark;
 
   // Auto-select highest-score alert initially so panels are populated
@@ -183,18 +202,7 @@ export function Alerts({
     return `${shortId} was driven mainly by ${top1.key.toUpperCase()} (${Math.round(top1.value * 100)}%).`;
   }, [selectedAlert, contributions]);
 
-  const hoverLabel = useMemo(
-    () => ({
-      bgcolor: theme === 'light' ? PALETTE.white : PALETTE.black,
-      bordercolor: theme === 'light' ? PALETTE.black : PALETTE.white,
-      font: {
-        family: FONTS.mono,
-        size: 11,
-        color: theme === 'light' ? PALETTE.black : PALETTE.white,
-      },
-    }),
-    [theme]
-  );
+  const hoverLabel = plotlyTheme.hoverlabel;
 
   // Horizontal contribution bar plot
   const contribPlot = useMemo(() => {
@@ -227,7 +235,7 @@ export function Alerts({
       autosize: true,
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
-      margin: { l: 92, r: 48, t: 10, b: 30 },
+      margin: { l: isMobile ? 68 : 92, r: isMobile ? 36 : 48, t: 10, b: 28 },
       bargap: 0.36,
       font: { family: FONTS.mono, size: 10, color: palette.text },
       hoverlabel: hoverLabel,
@@ -249,7 +257,7 @@ export function Alerts({
     };
 
     return { data, layout };
-  }, [contributions, theme, palette, hoverLabel]);
+  }, [contributions, theme, palette, hoverLabel, isMobile]);
 
   // Mini zoomed time-series around selected alert for its top driver channel
   const zoomPlot = useMemo(() => {
@@ -280,7 +288,7 @@ export function Alerts({
       autosize: true,
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
-      margin: { l: 54, r: 18, t: 16, b: 30 },
+      margin: { l: isMobile ? 42 : 54, r: isMobile ? 10 : 18, t: 16, b: 28 },
       font: { family: FONTS.mono, size: 9, color: palette.text },
       hoverlabel: hoverLabel,
       shapes: [
@@ -317,21 +325,24 @@ export function Alerts({
     };
 
     return { data, layout, channelKey: `${ch.key.toUpperCase()} [${ch.unit}]` };
-  }, [selectedAlert, telemetry, contributions, channels, theme, palette, hoverLabel]);
+  }, [selectedAlert, telemetry, contributions, channels, theme, palette, hoverLabel, isMobile]);
 
-  // Normal vs Abnormal side-by-side box plot + stats table
+  // Normal vs Abnormal side-by-side box plot or histogram (respects FilterContext.timeRange)
   const distModel = useMemo(() => {
     const chKey = distChannel || channels[0]?.key;
     const chMeta = channels.find((c) => c.key === chKey);
     if (!chKey || !telemetry.length) {
-      return { data: [], layout: {}, normal: null, abnormal: null, meta: null };
+      return { data: [], layout: {}, normal: null, abnormal: null, meta: null, deltaSigma: 0 };
     }
 
     const normalVals = [];
     const abnormalVals = [];
+    const { startMs, endMs } = timeRange;
 
     for (let i = 0; i < telemetry.length; i++) {
       const row = telemetry[i];
+      if (startMs !== null && row.timeMs < startMs) continue;
+      if (endMs !== null && row.timeMs > endMs) continue;
       const inAnyAlert = alerts.some((a) => row.timeMs >= a.startMs && row.timeMs <= a.endMs);
       if (inAnyAlert) {
         abnormalVals.push(row[chKey]);
@@ -342,50 +353,84 @@ export function Alerts({
 
     const normalStats = calcStats(normalVals);
     const abnormalStats = calcStats(abnormalVals);
+    const deltaSigma =
+      normalVals.length && abnormalVals.length
+        ? (abnormalStats.mean - normalStats.mean) / (normalStats.std || 1)
+        : 0;
 
     const primary = theme === 'light' ? PALETTE.black : PALETTE.white;
     const muted = theme === 'light' ? PALETTE.ash : PALETTE.silver;
+    const abnormalFill =
+      theme === 'light' ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.25)';
 
-    const data = [
-      {
-        type: 'box',
-        name: 'NORMAL',
-        y: normalVals,
-        boxpoints: false,
-        fillcolor: 'rgba(0,0,0,0)',
-        line: { color: muted, width: 1.4 },
-        hovertemplate: `NORMAL: %{y:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
-      },
-      {
-        type: 'box',
-        name: 'ABNORMAL',
-        y: abnormalVals,
-        boxpoints: false,
-        fillcolor: primary,
-        line: { color: primary, width: 1.4 },
-        hovertemplate: `ABNORMAL: %{y:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
-      },
-    ];
+    const data =
+      distMode === 'HIST'
+        ? [
+            {
+              type: 'histogram',
+              name: 'NORMAL',
+              x: normalVals,
+              histnorm: 'probability density',
+              opacity: 0.55,
+              marker: {
+                color: 'rgba(0,0,0,0)',
+                line: { color: muted, width: 1.2 },
+              },
+              hovertemplate: `NORMAL: %{x:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
+            },
+            {
+              type: 'histogram',
+              name: 'ABNORMAL',
+              x: abnormalVals,
+              histnorm: 'probability density',
+              opacity: 0.65,
+              marker: {
+                color: abnormalFill,
+                line: { color: primary, width: 1.2 },
+              },
+              hovertemplate: `ABNORMAL: %{x:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
+            },
+          ]
+        : [
+            {
+              type: 'box',
+              name: 'NORMAL',
+              y: normalVals,
+              boxpoints: false,
+              fillcolor: 'rgba(0,0,0,0)',
+              line: { color: muted, width: 1.4 },
+              hovertemplate: `NORMAL: %{y:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
+            },
+            {
+              type: 'box',
+              name: 'ABNORMAL',
+              y: abnormalVals,
+              boxpoints: false,
+              fillcolor: abnormalFill,
+              line: { color: primary, width: 2 },
+              hovertemplate: `ABNORMAL: %{y:.3f} ${chMeta?.unit ?? ''}<extra></extra>`,
+            },
+          ];
 
     const layout = {
-      autosize: true,
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      showlegend: false,
-      margin: { l: 54, r: 18, t: 16, b: 34 },
-      font: { family: FONTS.mono, size: 10, color: palette.text },
+      ...plotlyTheme.baseLayout,
+      showlegend: distMode === 'HIST',
+      barmode: distMode === 'HIST' ? 'overlay' : undefined,
+      legend: {
+        orientation: 'h',
+        y: 1.14,
+        x: 0,
+        font: { family: FONTS.mono, size: 9, color: palette.text },
+      },
+      margin: { l: isMobile ? 42 : 54, r: isMobile ? 10 : 18, t: distMode === 'HIST' ? 28 : 16, b: 32 },
       hoverlabel: hoverLabel,
       xaxis: {
-        showgrid: false,
-        linecolor: palette.grid,
-        mirror: true,
+        ...plotlyTheme.axisDefaults,
+        showgrid: distMode === 'HIST',
         tickfont: { family: FONTS.mono, size: 10, color: palette.textStrong },
       },
       yaxis: {
-        showgrid: true,
-        gridcolor: palette.grid,
-        linecolor: palette.grid,
-        mirror: true,
+        ...plotlyTheme.axisDefaults,
         nticks: 5,
         tickfont: { family: FONTS.mono, size: 9, color: palette.text },
       },
@@ -397,8 +442,42 @@ export function Alerts({
       normal: normalStats,
       abnormal: abnormalStats,
       meta: chMeta,
+      deltaSigma,
     };
-  }, [distChannel, channels, telemetry, alerts, theme, palette, hoverLabel]);
+  }, [distChannel, distMode, channels, telemetry, alerts, timeRange, theme, palette, plotlyTheme, hoverLabel, isMobile]);
+
+  const handleExportCsv = () => {
+    if (!sortedAlerts.length) return;
+    const chKeys = channels.map((c) => c.key);
+    const header = [
+      'id',
+      'type',
+      'start_time',
+      'end_time',
+      'peak_score',
+      'severity',
+      ...chKeys.map((k) => `contrib_${k}`),
+    ];
+    const rows = sortedAlerts.map((a) => [
+      a.id,
+      a.type,
+      a.start_time,
+      a.end_time,
+      a.peak_score,
+      a.severity,
+      ...chKeys.map((k) => a.channel_contributions?.[k] ?? 0),
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'sat07-alerts.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   function toggleSort(key) {
     setSort((prev) => ({
@@ -424,6 +503,9 @@ export function Alerts({
       title="Alerts"
       meta={
         <>
+          <Tag variant="outline" className="mb-1.5">
+            {filterBadgeLabel}
+          </Tag>
           <div>{alerts.length} FLAGGED WINDOWS</div>
           <div>{selectedAlert ? `ACTIVE ${toShortId(selectedAlert.id)}` : 'NONE'}</div>
         </>
@@ -432,7 +514,23 @@ export function Alerts({
       {/* 1. Full-width hairline Alerts Table */}
       <Panel
         label="DETECTED ANOMALY LOG // CLICK ROW TO INSPECT"
-        meta={`SORT: ${sort.key.toUpperCase()} (${sort.dir.toUpperCase()})`}
+        meta={
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="hidden sm:inline">
+              SORT: {sort.key.toUpperCase()} ({sort.dir.toUpperCase()})
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              icon={Download}
+              disabled={!sortedAlerts.length}
+              onClick={handleExportCsv}
+              className="py-1"
+            >
+              Export CSV
+            </Button>
+          </div>
+        }
         noPadding
         crosshairs
       >
@@ -445,6 +543,17 @@ export function Alerts({
             {[0, 1, 2, 3, 4].map((i) => (
               <div key={i} className="skeleton-bar h-9 w-full" />
             ))}
+          </div>
+        ) : sortedAlerts.length === 0 ? (
+          <div className="hatch-pattern flex min-h-[200px] flex-col items-center justify-center p-8 text-center">
+            <div className="border border-line-strong bg-bg px-6 py-5">
+              <p className="font-mono text-label uppercase tracking-[0.08em] text-fg">
+                NO ALERTS DETECTED
+              </p>
+              <p className="mt-1.5 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
+                ALL MONITORED CHANNELS WITHIN NOMINAL ENVELOPE
+              </p>
+            </div>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -540,6 +649,7 @@ export function Alerts({
       {/* 2. Explainability + 3. Normal vs Abnormal */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* EXPLAINABILITY panel */}
+        <div id="explainability-panel" className="scroll-mt-nav lg:col-span-7">
         <ChartFrame
           label={`EXPLAINABILITY // ${selectedAlert ? toShortId(selectedAlert.id) : 'NONE'}`}
           meta={selectedAlert ? `PEAK ${selectedAlert.peak_score.toFixed(2)} / ${selectedAlert.severity}` : ''}
@@ -547,7 +657,6 @@ export function Alerts({
           empty={!loading && !error && !selectedAlert}
           emptyTitle="NO ALERT SELECTED"
           emptyDetail="CLICK ANY ROW IN THE TABLE ABOVE"
-          className="lg:col-span-7"
         >
           <div className="flex flex-col gap-5">
             {/* Auto-generated one-line engineer attribution */}
@@ -564,7 +673,7 @@ export function Alerts({
                 <Plot
                   data={contribPlot.data}
                   layout={contribPlot.layout}
-                  config={{ responsive: true, displaylogo: false, displayModeBar: false }}
+                  config={plotlyTheme.minimalConfig}
                   useResizeHandler
                   style={{ width: '100%', height: '100%' }}
                 />
@@ -581,7 +690,7 @@ export function Alerts({
                 <Plot
                   data={zoomPlot.data}
                   layout={zoomPlot.layout}
-                  config={{ responsive: true, displaylogo: false, displayModeBar: false }}
+                  config={plotlyTheme.minimalConfig}
                   useResizeHandler
                   style={{ width: '100%', height: '100%' }}
                 />
@@ -589,43 +698,77 @@ export function Alerts({
             </div>
           </div>
         </ChartFrame>
+        </div>
 
         {/* NORMAL VS ABNORMAL panel */}
         <ChartFrame
           label="NORMAL VS ABNORMAL"
-          meta={distModel.meta ? `[${distModel.meta.unit}]` : ''}
+          meta={
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline">
+                {distModel.meta ? `[${distModel.meta.unit}]` : ''}
+              </span>
+              <div className="flex border border-line">
+                {['BOX', 'HIST'].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setDistMode(m)}
+                    className={`px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors ${
+                      distMode === m
+                        ? 'bg-inv-bg font-medium text-inv-fg'
+                        : 'bg-transparent text-fg-muted hover:bg-inv-bg hover:text-inv-fg'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            </div>
+          }
           loading={loading}
           empty={!loading && !error && channels.length === 0}
           className="lg:col-span-5"
         >
           <div className="flex h-full flex-col justify-between gap-4">
-            {/* Channel switcher tags */}
-            <div className="flex flex-wrap gap-1.5">
-              {channels.map((ch) => {
-                const active = (distChannel || channels[0]?.key) === ch.key;
-                return (
-                  <button
-                    key={ch.key}
-                    type="button"
-                    onClick={() => setDistChannel(ch.key)}
-                    className={`border px-2 py-1 font-mono text-micro uppercase tracking-[0.08em] transition-colors duration-fast ${
-                      active
-                        ? 'border-inv-bg bg-inv-bg font-medium text-inv-fg'
-                        : 'border-line text-fg-muted hover:border-inv-bg hover:bg-inv-bg hover:text-inv-fg'
-                    }`}
-                  >
-                    {ch.key.toUpperCase()}
-                  </button>
-                );
-              })}
+            {/* Channel switcher tags + large delta-in-sigma readout */}
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {channels.map((ch) => {
+                  const active = (distChannel || channels[0]?.key) === ch.key;
+                  return (
+                    <button
+                      key={ch.key}
+                      type="button"
+                      onClick={() => setDistChannel(ch.key)}
+                      className={`border px-2 py-1 font-mono text-micro uppercase tracking-[0.08em] transition-colors duration-fast ${
+                        active
+                          ? 'border-inv-bg bg-inv-bg font-medium text-inv-fg'
+                          : 'border-line text-fg-muted hover:border-inv-bg hover:bg-inv-bg hover:text-inv-fg'
+                      }`}
+                    >
+                      {ch.key.toUpperCase()}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="border border-line bg-bg px-3 py-1.5 text-right font-mono tabular">
+                <span className="block text-[9px] uppercase tracking-[0.1em] text-fg-subtle">
+                  DELTA SHIFT
+                </span>
+                <span className="text-xl leading-none text-fg">
+                  {distModel.deltaSigma >= 0 ? '+' : ''}
+                  {distModel.deltaSigma.toFixed(2)}σ
+                </span>
+              </div>
             </div>
 
-            {/* Side-by-side monochrome box plot */}
+            {/* Side-by-side monochrome box plot or histogram */}
             <div className="h-[220px] w-full">
               <Plot
                 data={distModel.data}
                 layout={distModel.layout}
-                config={{ responsive: true, displaylogo: false, displayModeBar: false }}
+                config={plotlyTheme.minimalConfig}
                 useResizeHandler
                 style={{ width: '100%', height: '100%' }}
               />

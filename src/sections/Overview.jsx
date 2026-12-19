@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInView } from 'framer-motion';
 import { Section, Tag } from '../components';
+import { useFilters } from '../data/FilterContext';
+import { ANOMALY_THRESHOLD, computeHealthStatus } from '../config';
 
 function formatCompactUtc(iso) {
   if (!iso) return '---';
@@ -30,13 +32,14 @@ function CountUpNumber({ value, decimals = 0, className = '' }) {
 
     if (!inView) return undefined;
 
-    const duration = 700;
+    const duration = 850;
     const start = performance.now();
     let raf = 0;
 
     function tick(now) {
       const p = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - p, 3);
+      // Smooth exponential ease-out matching cubic-bezier(0.16, 1, 0.3, 1)
+      const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
       setDisplay(num * eased);
       if (p < 1) {
         raf = window.requestAnimationFrame(tick);
@@ -86,12 +89,12 @@ function Sparkline({ values = [] }) {
       className="h-10 w-full max-w-[180px] overflow-visible text-fg"
       aria-label="Recent anomaly score sparkline"
     >
-      {/* Subtle 0.50 threshold hairline */}
+      {/* Shared anomaly threshold hairline */}
       <line
         x1={pad}
         x2={width - pad}
-        y1={height - pad - ((0.5 - min) / span) * (height - pad * 2)}
-        y2={height - pad - ((0.5 - min) / span) * (height - pad * 2)}
+        y1={height - pad - ((ANOMALY_THRESHOLD - min) / span) * (height - pad * 2)}
+        y2={height - pad - ((ANOMALY_THRESHOLD - min) / span) * (height - pad * 2)}
         stroke="currentColor"
         strokeOpacity="0.28"
         strokeDasharray="2 3"
@@ -143,13 +146,8 @@ export function Overview({
     const step = Math.max(1, Math.floor(tail.length / 60));
     const sparkValues = tail.filter((_, i) => i % step === 0).map((s) => s.anomaly_score);
 
-    // Derive overall satellite health strictly from alerts + latest score
-    let health = 'NOMINAL';
-    if (severityCounts.CRIT > 0 || latestScore >= 0.85) {
-      health = 'CRITICAL';
-    } else if (severityCounts.HIGH > 0 || latestScore >= 0.5) {
-      health = 'DEGRADED';
-    }
+    // Derive overall satellite health strictly via shared helper
+    const health = computeHealthStatus(alerts, latestScore);
 
     const startTime = telemetry.length ? telemetry[0].timestamp : null;
     const endTime = telemetry.length ? telemetry[telemetry.length - 1].timestamp : null;
@@ -166,6 +164,7 @@ export function Overview({
     };
   }, [telemetry, scores, alerts]);
 
+  const { filterBadgeLabel } = useFilters();
   const isNominal = stats.health === 'NOMINAL';
 
   return (
@@ -176,6 +175,9 @@ export function Overview({
       title="Overview"
       meta={
         <>
+          <Tag variant="outline" className="mb-1.5">
+            {filterBadgeLabel}
+          </Tag>
           <div>{telemetry.length.toLocaleString('en-US')} SAMPLES</div>
           <div>1-MIN CADENCE</div>
         </>
@@ -208,11 +210,11 @@ export function Overview({
       ) : (
         <div className="grid grid-cols-1 gap-px border border-line bg-line lg:grid-cols-12">
           {/* LEFT: Single massive anchor stat (TOTAL ALERTS, ~120px mono) */}
-          <div className="group relative flex flex-col justify-between bg-surface p-6 text-fg transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg md:p-8 lg:col-span-7">
+          <div className="quiet-hover relative flex flex-col justify-between bg-surface p-6 text-fg md:p-8 lg:col-span-7">
             <span aria-hidden="true" className="crosshair-mark -left-[5px] -top-[5px]" />
             <span aria-hidden="true" className="crosshair-mark -bottom-[5px] -left-[5px]" />
 
-            <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-label uppercase tracking-[0.08em] text-fg-muted group-hover:border-inv-fg group-hover:text-inv-fg">
+            <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-label uppercase tracking-[0.08em] text-fg-muted">
               <span>TOTAL ALERTS</span>
               <span>WINDOW AGGREGATE</span>
             </div>
@@ -221,20 +223,20 @@ export function Overview({
               <div className="font-mono text-[clamp(88px,10.5vw,132px)] font-normal leading-[0.88] tracking-[-0.04em]">
                 <CountUpNumber value={stats.totalAlerts} />
               </div>
-              <div className="pb-2 font-mono text-micro uppercase tracking-[0.12em] text-fg-subtle group-hover:text-inv-fg">
+              <div className="pb-2 font-mono text-micro uppercase tracking-[0.12em] text-fg-subtle">
                 <div>PEAK SCORE {stats.peakScore.toFixed(2)}</div>
                 <div className="mt-1">EVENTS DETECTED</div>
               </div>
             </div>
 
             {/* Severity breakdown strip */}
-            <div className="grid grid-cols-4 gap-px border border-line bg-line group-hover:border-inv-fg group-hover:bg-inv-fg">
+            <div className="grid grid-cols-4 gap-px border border-line bg-line">
               {['LOW', 'MED', 'HIGH', 'CRIT'].map((sev) => (
                 <div
                   key={sev}
-                  className="flex flex-col bg-bg px-3 py-2 font-mono tabular transition-colors duration-fast group-hover:bg-inv-bg group-hover:text-inv-fg"
+                  className="flex flex-col bg-bg px-3 py-2 font-mono tabular"
                 >
-                  <span className="text-micro uppercase tracking-[0.1em] text-fg-subtle group-hover:text-inv-fg">
+                  <span className="text-micro uppercase tracking-[0.1em] text-fg-subtle">
                     {sev}
                   </span>
                   <span className="mt-1 text-lg leading-none">
@@ -248,9 +250,9 @@ export function Overview({
           {/* RIGHT: Column of smaller hairline-separated stats */}
           <div className="flex flex-col divide-y divide-line bg-surface lg:col-span-5">
             {/* Row 1: Latest Anomaly Score + monochrome sparkline */}
-            <div className="group flex flex-1 items-center justify-between gap-4 p-5 text-fg transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg">
+            <div className="quiet-hover flex flex-1 flex-wrap items-center justify-between gap-4 p-5 text-fg">
               <div>
-                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted group-hover:text-inv-fg">
+                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted">
                   LATEST ANOMALY SCORE
                 </p>
                 <div className="mt-2 font-mono text-2xl leading-none tabular">
@@ -263,23 +265,19 @@ export function Overview({
             </div>
 
             {/* Row 2: Satellite Health (inverted block when not nominal) */}
-            <div className="group flex flex-1 items-center justify-between gap-4 p-5 text-fg transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg">
+            <div className="quiet-hover flex flex-1 items-center justify-between gap-4 p-5 text-fg">
               <div>
-                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted group-hover:text-inv-fg">
+                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted">
                   SATELLITE HEALTH
                 </p>
-                <p className="mt-1.5 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle group-hover:text-inv-fg">
+                <p className="mt-1.5 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
                   {isNominal ? 'ALL THRESHOLDS NOMINAL' : 'PRIORITY ISOLATION ACTIVE'}
                 </p>
               </div>
               <div>
                 <Tag
                   variant={isNominal ? 'outline' : 'inverted'}
-                  className={`px-3 py-1.5 text-label ${
-                    !isNominal
-                      ? 'group-hover:border-inv-fg group-hover:bg-inv-fg group-hover:text-inv-bg'
-                      : 'group-hover:border-inv-fg group-hover:text-inv-fg'
-                  }`}
+                  className="px-3 py-1.5 text-label"
                 >
                   {stats.health}
                 </Tag>
@@ -287,28 +285,28 @@ export function Overview({
             </div>
 
             {/* Row 3: Channels Monitored */}
-            <div className="group flex flex-1 flex-col justify-center p-5 text-fg transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg">
+            <div className="quiet-hover flex flex-1 flex-col justify-center p-5 text-fg">
               <div className="flex items-baseline justify-between gap-4">
-                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted group-hover:text-inv-fg">
+                <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted">
                   CHANNELS MONITORED
                 </p>
                 <span className="font-mono text-2xl leading-none tabular">
                   {String(channels.length).padStart(2, '0')}
                 </span>
               </div>
-              <p className="mt-2 font-mono text-micro uppercase tracking-[0.08em] text-fg-subtle group-hover:text-inv-fg">
+              <p className="mt-2 font-mono text-micro uppercase tracking-[0.08em] text-fg-subtle">
                 {channels.map((c) => c.key.toUpperCase()).join(' / ')}
               </p>
             </div>
 
             {/* Row 4: Data Window (start to end UTC) */}
-            <div className="group flex flex-1 flex-col justify-center p-5 text-fg transition-colors duration-fast hover:bg-inv-bg hover:text-inv-fg">
-              <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted group-hover:text-inv-fg">
+            <div className="quiet-hover flex flex-1 flex-col justify-center p-5 text-fg">
+              <p className="font-mono text-label uppercase tracking-[0.08em] text-fg-muted">
                 DATA WINDOW
               </p>
               <div className="mt-2 grid grid-cols-1 gap-1 font-mono text-xs tabular sm:grid-cols-[1fr_auto_1fr] sm:items-center">
                 <span>{formatCompactUtc(stats.startTime)}</span>
-                <span className="hidden text-fg-subtle group-hover:text-inv-fg sm:inline">
+                <span className="hidden text-fg-subtle sm:inline">
                   -&gt;
                 </span>
                 <span className="sm:text-right">{formatCompactUtc(stats.endTime)}</span>

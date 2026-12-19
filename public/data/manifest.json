@@ -2,22 +2,7 @@
   "vehicle": "SAT-07",
   "orbit": 4182,
   "link": "NOMINAL",
-  "mode": "UI_SHELL",
-  "epoch": "2026-12-19T08:13:00Z",
-  "channels": [
-    "BUS_V_01",
-    "THERM_CORE_A",
-    "GYRO_Z_DRIFT",
-    "SOLAR_ARR_02"
-  ],
-  "ticker": [
-    "SAT-07 / ORBIT 4,182",
-    "LINK NOMINAL",
-    "CARRIER -92.4 DBM",
-    "BUS 28.4 V",
-    "ATTITUDE LOCK 3-AXIS",
-    "CORE TEMP 294.2 K",
-    "DOWNLINK 42.8 MBPS",
-    "ANOMALY QUEUE 03 ACTIVE"
-  ]
+  "alt_km": 542,
+  "inc_deg": 97.4,
+  "epoch": "2026-12-19T08:13:00Z"
 }
