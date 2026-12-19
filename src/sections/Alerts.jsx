@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Download } from 'lucide-react';
 import { Button, ChartFrame, Panel, Section, Tag } from '../components';
 import { Plot } from '../components/PlotlyChart';
 import { useFilters } from '../data/FilterContext';
+import { ESSENTIAL_LABEL_CONTRAST } from '../config';
 import { getPlotlyTheme } from '../utils/plotlyTheme';
 import { CHART_MONOCHROME, FONTS, PALETTE } from '../styles/tokens';
 
@@ -666,7 +667,11 @@ export function Alerts({
 
             {/* Horizontal channel contribution bars */}
             <div>
-              <p className="mb-1.5 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
+              <p
+                className={`mb-1.5 font-mono text-micro uppercase tracking-[0.1em] ${
+                  ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+                }`}
+              >
                 CHANNEL CONTRIBUTION SHARE
               </p>
               <div className="h-[190px] w-full">
@@ -682,7 +687,11 @@ export function Alerts({
 
             {/* Mini zoomed window of top contributing channel */}
             <div className="border-t border-line pt-4">
-              <div className="mb-1.5 flex items-center justify-between font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
+              <div
+                className={`mb-1.5 flex items-center justify-between font-mono text-micro uppercase tracking-[0.1em] ${
+                  ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+                }`}
+              >
                 <span>MINI ZOOM // {zoomPlot.channelKey}</span>
                 <span>WINDOW + CONTEXT PAD</span>
               </div>
@@ -753,7 +762,11 @@ export function Alerts({
                 })}
               </div>
               <div className="border border-line bg-bg px-3 py-1.5 text-right font-mono tabular">
-                <span className="block text-[9px] uppercase tracking-[0.1em] text-fg-subtle">
+                <span
+                  className={`block text-[9px] uppercase tracking-[0.1em] ${
+                    ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+                  }`}
+                >
                   DELTA SHIFT
                 </span>
                 <span className="text-xl leading-none text-fg">

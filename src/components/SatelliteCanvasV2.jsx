@@ -2,6 +2,7 @@ import { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Edges, Environment, Lightformer, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
+import { SOLAR_SHEEN_ENABLED, V2_DISH_RIBS, V2_FOIL_BUMP_512, V2_TUBE_HARNESS } from '../config';
 import { SatelliteSvgFallback } from './SatelliteSvgFallback';
 
 const TILT_X = (18 * Math.PI) / 180; // ~18 deg
@@ -36,34 +37,68 @@ function makeRng(seed) {
 
 /** Foil-like crinkled monochrome bump map for spacecraft bus */
 function createFoilBumpTexture() {
+  const size = V2_FOIL_BUMP_512 ? 512 : 256;
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
+  canvas.width = size;
+  canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const rng = makeRng(1047);
     ctx.fillStyle = '#808080';
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, size, size);
 
-    // Crinkled faceted foil triangles
-    for (let i = 0; i < 420; i++) {
-      const cx = rng() * 256;
-      const cy = rng() * 256;
-      const r = 8 + rng() * 22;
-      const tone = Math.floor(70 + rng() * 120);
-      ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
-      ctx.beginPath();
-      ctx.moveTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
-      ctx.lineTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
-      ctx.lineTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
-      ctx.closePath();
-      ctx.fill();
+    if (V2_FOIL_BUMP_512) {
+      // Soft, irregular organic crinkle folds and quilted blanket puffs
+      for (let i = 0; i < 220; i++) {
+        const x0 = rng() * size;
+        const y0 = rng() * size;
+        const len = 36 + rng() * 120;
+        const ang = rng() * Math.PI * 2;
+        const cx = x0 + Math.cos(ang) * (len * 0.5) + (rng() - 0.5) * 28;
+        const cy = y0 + Math.sin(ang) * (len * 0.5) + (rng() - 0.5) * 28;
+        const x1 = x0 + Math.cos(ang) * len;
+        const y1 = y0 + Math.sin(ang) * len;
+
+        ctx.strokeStyle = rng() > 0.45 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.18)';
+        ctx.lineWidth = 1.5 + rng() * 4.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx, cy, x1, y1);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 36; i++) {
+        const px = rng() * size;
+        const py = rng() * size;
+        const rad = 28 + rng() * 64;
+        const g = ctx.createRadialGradient(px, py, 2, px, py, rad);
+        g.addColorStop(0, rng() > 0.5 ? 'rgba(255,255,255,0.11)' : 'rgba(0,0,0,0.12)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+      }
+    } else {
+      // Legacy 256px faceted foil triangles
+      for (let i = 0; i < 420; i++) {
+        const cx = rng() * size;
+        const cy = rng() * size;
+        const r = 8 + rng() * 22;
+        const tone = Math.floor(70 + rng() * 120);
+        ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+        ctx.beginPath();
+        ctx.moveTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
+        ctx.lineTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
+        ctx.lineTo(cx + (rng() - 0.5) * r, cy + (rng() - 0.5) * r);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     // Fine micro-grain pass
-    const img = ctx.getImageData(0, 0, 256, 256);
+    const img = ctx.getImageData(0, 0, size, size);
+    const grainAmp = V2_FOIL_BUMP_512 ? 22 : 32;
     for (let i = 0; i < img.data.length; i += 4) {
-      const n = (rng() - 0.5) * 32;
+      const n = (rng() - 0.5) * grainAmp;
       const v = Math.max(0, Math.min(255, img.data[i] + n));
       img.data[i] = v;
       img.data[i + 1] = v;
@@ -287,6 +322,7 @@ function SpacecraftV2({
 }) {
   const rootRef = useRef(null);
   const beaconMatRef = useRef(null);
+  const sheenLightRef = useRef(null);
   const introRef = useRef(0);
   const hudTimerRef = useRef(0);
 
@@ -316,28 +352,39 @@ function SpacecraftV2({
     };
   }, [panelTex, solarTex]);
 
-  // Tensioned wire line geometry from antenna deck to starboard wing yoke
+  // Tensioned wire geometry from antenna deck to starboard wing yoke
+  const wireCurve = useMemo(
+    () =>
+      new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-0.32, 0.92, -0.22),
+        new THREE.Vector3(0.15, 0.66, -0.35),
+        new THREE.Vector3(0.56, 0.14, -0.05)
+      ),
+    []
+  );
+
+  const wireTubeGeom = useMemo(
+    () => new THREE.TubeGeometry(wireCurve, 18, 0.008, 6, false),
+    [wireCurve]
+  );
+
   const wireLineObj = useMemo(() => {
-    const curve = new THREE.QuadraticBezierCurve3(
-      new THREE.Vector3(-0.32, 0.92, -0.22),
-      new THREE.Vector3(0.15, 0.66, -0.35),
-      new THREE.Vector3(0.56, 0.14, -0.05)
-    );
-    const geom = new THREE.BufferGeometry().setFromPoints(curve.getPoints(18));
+    const geom = new THREE.BufferGeometry().setFromPoints(wireCurve.getPoints(18));
     const mat = new THREE.LineBasicMaterial({
       color: isLight ? '#2A2A2A' : '#D4D4D4',
       transparent: true,
       opacity: 0.75,
     });
     return new THREE.Line(geom, mat);
-  }, [isLight]);
+  }, [wireCurve, isLight]);
 
   useEffect(() => {
     return () => {
+      wireTubeGeom.dispose();
       wireLineObj.geometry.dispose();
       wireLineObj.material.dispose();
     };
-  }, [wireLineObj]);
+  }, [wireTubeGeom, wireLineObj]);
 
   // Palette tuned for crisp contrast in both dark and inverted light themes
   const busColor = isLight ? '#6B6B6B' : '#A3A3A3';
@@ -360,6 +407,12 @@ function SpacecraftV2({
     const introEase = 1 - Math.pow(1 - introRef.current, 3);
     const curScale = fitScale * (0.85 + 0.15 * introEase);
     rootRef.current.scale.setScalar(curScale);
+
+    // Faint moving monochrome specular sheen across solar panels as satellite rotates
+    if (SOLAR_SHEEN_ENABLED && sheenLightRef.current && !reducedMotion) {
+      const sweep = Math.sin(rootRef.current.rotation.y * 2 + elapsed * 0.45) * 4.5;
+      sheenLightRef.current.position.set(sweep, 2.2, 4.2);
+    }
 
     // Click-drag manual rotation vs slow auto Y rotation (~50s per turn)
     const drag = dragRef.current;
@@ -417,6 +470,15 @@ function SpacecraftV2({
 
   return (
     <>
+      {SOLAR_SHEEN_ENABLED ? (
+        <directionalLight
+          ref={sheenLightRef}
+          position={[0, 2.2, 4.2]}
+          intensity={isLight ? 0.38 : 0.55}
+          color="#FFFFFF"
+        />
+      ) : null}
+
       <OrbitRing radius={3.65 * fitScale} isLight={isLight} reducedMotion={reducedMotion} />
 
       <group
@@ -508,9 +570,41 @@ function SpacecraftV2({
                 color={whitePart}
                 roughness={0.32}
                 metalness={0.55}
-                side={THREE.DoubleSide}
+                side={V2_DISH_RIBS ? THREE.BackSide : THREE.DoubleSide}
               />
             </mesh>
+            {V2_DISH_RIBS ? (
+              <>
+                {/* Darker recessed backing shell */}
+                <mesh scale={[1, 0.33, 1]} position={[0, -0.012, 0]}>
+                  <sphereGeometry args={[0.376, 28, 14, 0, Math.PI * 2, Math.PI * 0.52, Math.PI * 0.48]} />
+                  <meshStandardMaterial
+                    color={isLight ? '#1A1A1A' : '#2A2A2A'}
+                    roughness={0.55}
+                    metalness={0.72}
+                    side={THREE.FrontSide}
+                  />
+                </mesh>
+                {/* 8 thin radial rear ribs */}
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+                  const ang = (i * Math.PI) / 4;
+                  return (
+                    <mesh
+                      key={i}
+                      position={[Math.cos(ang) * 0.19, -0.095, Math.sin(ang) * 0.19]}
+                      rotation={[Math.sin(ang) * 0.25, -ang, -Math.cos(ang) * 0.25]}
+                    >
+                      <boxGeometry args={[0.34, 0.02, 0.01]} />
+                      <meshStandardMaterial
+                        color={isLight ? '#6B6B6B' : '#D4D4D4'}
+                        roughness={0.35}
+                        metalness={0.85}
+                      />
+                    </mesh>
+                  );
+                })}
+              </>
+            ) : null}
             <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.008, 0]}>
               <torusGeometry args={[0.38, 0.009, 8, 36]} />
               <meshBasicMaterial color={edgeColor} />
@@ -546,8 +640,18 @@ function SpacecraftV2({
           </mesh>
         </group>
 
-        {/* Fine tensioned wire line */}
-        <primitive object={wireLineObj} />
+        {/* Fine tensioned wire harness */}
+        {V2_TUBE_HARNESS ? (
+          <mesh geometry={wireTubeGeom}>
+            <meshStandardMaterial
+              color={isLight ? '#2A2A2A' : '#D4D4D4'}
+              roughness={0.42}
+              metalness={0.75}
+            />
+          </mesh>
+        ) : (
+          <primitive object={wireLineObj} />
+        )}
 
         {/* 4 RCS thruster quads at bus corners */}
         {[

@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { THEME_TRANSITION_ENABLED } from '../config';
 
 const STORAGE_KEY = 'sat07-theme';
 
@@ -15,6 +16,15 @@ export function useTheme() {
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
+    const root = document.documentElement;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (THEME_TRANSITION_ENABLED && !reduced) {
+      root.setAttribute('data-theme-transitioning', 'true');
+      window.clearTimeout(window.__sat07ThemeTimer);
+      window.__sat07ThemeTimer = window.setTimeout(() => {
+        root.removeAttribute('data-theme-transitioning');
+      }, 220);
+    }
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 

@@ -27,6 +27,8 @@
   --color-scroll-track: #0a0a0a;
   --color-scroll-thumb: #2a2a2a;
   --color-scroll-thumb-hover: #6b6b6b;
+  --image-tint: #3B82F6;
+  --image-tint-opacity: 0.18;
 }
 
 [data-theme='light'] {
@@ -47,6 +49,7 @@
   --color-scroll-track: #f2f2f2;
   --color-scroll-thumb: #a3a3a3;
   --color-scroll-thumb-hover: #6b6b6b;
+  --image-tint-opacity: 0.08;
 }
 
 @layer base {
@@ -68,6 +71,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: auto; /* Handled by Lenis */
+  }
+
+  html[data-type-refine='true'] {
+    font-optical-sizing: auto;
+    font-kerning: normal;
   }
 
   html[data-theme='light'] {
@@ -128,6 +136,17 @@
   textarea {
     font-family: inherit;
     color: inherit;
+  }
+
+  html[data-type-refine='true'] h1,
+  html[data-type-refine='true'] h2,
+  html[data-type-refine='true'] .font-display {
+    text-wrap: balance;
+    hanging-punctuation: first last;
+  }
+
+  html[data-type-refine='true'] p:not(.font-display) {
+    text-wrap: pretty;
   }
 }
 
@@ -322,6 +341,34 @@
   fill: var(--color-fg) !important;
 }
 
+/* Brief 180ms surface/text fade during theme toggle (excludes Plotly charts) */
+html[data-theme-transitioning='true'],
+html[data-theme-transitioning='true'] body,
+html[data-theme-transitioning='true'] header,
+html[data-theme-transitioning='true'] main,
+html[data-theme-transitioning='true'] footer,
+html[data-theme-transitioning='true'] section,
+html[data-theme-transitioning='true'] article,
+html[data-theme-transitioning='true'] .bg-surface,
+html[data-theme-transitioning='true'] .bg-bg {
+  transition: background-color 180ms linear, color 180ms linear, border-color 180ms linear;
+}
+
+html[data-theme-transitioning='true'] .js-plotly-plot,
+html[data-theme-transitioning='true'] .js-plotly-plot * {
+  transition: none !important;
+}
+
+/* Synced sticky filter bar offset with TopNav hide-on-scroll */
+.telemetry-sticky-bar {
+  top: 56px;
+  transition: top 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-nav-hidden='true'] .telemetry-sticky-bar {
+  top: 0px;
+}
+
 /* Quieter hover for stat rows and insight cards: 1px growing left bar + #141414 lift */
 .quiet-hover {
   position: relative;
@@ -355,9 +402,24 @@
   transform: scaleY(1);
 }
 
-/* Monochrome editorial imagery treatments */
+/* Subtle hero background scale drift (1.0 -> 1.04 over 40s) */
+@keyframes hero-slow-drift {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.04);
+  }
+}
+
+.hero-slow-scale {
+  animation: hero-slow-drift 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Editorial imagery treatments */
 .figure-img {
-  filter: grayscale(1) contrast(1.15) brightness(0.8);
+  filter: grayscale(1) contrast(1.15) brightness(0.9);
   transform: scale(1);
   transition: filter 600ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 600ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -365,9 +427,107 @@
 }
 
 .figure-img:hover,
-.group:hover .figure-img {
+.group:hover .figure-img,
+[data-cursor='view']:hover .figure-img {
   filter: grayscale(1) contrast(1.15) brightness(1);
   transform: scale(1.03);
+}
+
+.figure-tint {
+  opacity: var(--image-tint-opacity, 0.18);
+  transition: opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.group:hover .figure-tint,
+[data-cursor='view']:hover .figure-tint {
+  opacity: 0.26;
+}
+
+[data-theme='light'] .group:hover .figure-tint,
+[data-theme='light'] [data-cursor='view']:hover .figure-tint {
+  opacity: 0.12;
+}
+
+/* Subtle frosted glass panels (Hero telemetry readouts & Overview stats) */
+@layer components {
+  .glass {
+    background: rgba(17, 17, 17, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .glass {
+      background: rgba(17, 17, 17, 0.45);
+      -webkit-backdrop-filter: blur(14px) saturate(120%);
+      backdrop-filter: blur(14px) saturate(120%);
+    }
+  }
+
+  [data-theme='light'] .glass {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    [data-theme='light'] .glass {
+      background: rgba(255, 255, 255, 0.55);
+      -webkit-backdrop-filter: blur(14px) saturate(120%);
+      backdrop-filter: blur(14px) saturate(120%);
+    }
+  }
+
+  .glass-divider {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  [data-theme='light'] .glass-divider {
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+}
+
+/* Minimal hero & footer starfield twinkle + sky horizon fade */
+@keyframes star-twinkle {
+  0% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.star-twinkle {
+  animation: star-twinkle 5s ease-in-out infinite alternate;
+}
+
+.hero-stars-mask {
+  mask-image: linear-gradient(to bottom, #000000 0%, #000000 42%, transparent 64%);
+  -webkit-mask-image: linear-gradient(to bottom, #000000 0%, #000000 42%, transparent 64%);
+}
+
+.cursor-layer,
+.cursor-layer * {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+.footer-stars-mask {
+  mask-image: linear-gradient(to bottom, #000000 0%, #000000 45%, transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, #000000 0%, #000000 45%, transparent 72%);
+}
+
+/* Footer nebula slow scale drift (1.0 -> 1.03 over 50s) */
+@keyframes footer-nebula-scale {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.03);
+  }
+}
+
+.footer-nebula-scale {
+  animation: footer-nebula-scale 50s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .hero-bg-mask {
@@ -417,7 +577,10 @@
 /* Respect prefers-reduced-motion globally */
 @media (prefers-reduced-motion: reduce) {
   .marquee-track,
-  .skeleton-bar::after {
+  .skeleton-bar::after,
+  .hero-slow-scale,
+  .star-twinkle,
+  .footer-nebula-scale {
     animation: none !important;
   }
 

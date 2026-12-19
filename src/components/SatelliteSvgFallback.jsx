@@ -1,10 +1,16 @@
+import { TRANSPARENT_SATELLITE_FRAME } from '../config';
+
 /**
  * Crisp static thin-line monochrome SVG satellite used as ErrorBoundary /
  * WebGL-unavailable / Suspense fallback without pulling Three.js into main bundle.
  */
 export function SatelliteSvgFallback({ label = 'WIREFRAME FALLBACK' }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center bg-black p-6">
+    <div
+      className={`flex h-full w-full flex-col items-center justify-center p-6 ${
+        TRANSPARENT_SATELLITE_FRAME ? 'bg-transparent' : 'bg-black'
+      }`}
+    >
       <svg
         viewBox="0 0 320 260"
         className="h-auto w-full max-w-[260px] text-white"

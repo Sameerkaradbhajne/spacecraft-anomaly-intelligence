@@ -1,5 +1,6 @@
 import { Children } from 'react';
 import { motion } from 'framer-motion';
+import { ESSENTIAL_LABEL_CONTRAST } from '../config';
 import { MOTION } from '../styles/tokens';
 
 /**
@@ -22,10 +23,10 @@ export function Section({
   return (
     <section
       id={id}
-      className={`relative w-full scroll-mt-nav pt-24 pb-8 ${className}`}
+      className={`relative w-full scroll-mt-nav pt-16 pb-8 ${className}`}
     >
       {/* Animated thin hairline top rule (crosshairs outside overflow-hidden) */}
-      <div className="relative mb-6 h-px w-full">
+      <div className="relative mb-[18px] h-px w-full">
         <div className="h-full w-full overflow-hidden bg-line">
           <motion.div
             className="h-full w-full origin-left bg-fg"
@@ -68,7 +69,11 @@ export function Section({
 
         {meta ? (
           <div className="md:col-span-3 md:text-right">
-            <div className="font-mono text-label uppercase tracking-[0.08em] text-fg-subtle">
+            <div
+              className={`font-mono text-label uppercase tracking-[0.08em] ${
+                ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+              }`}
+            >
               {meta}
             </div>
           </div>

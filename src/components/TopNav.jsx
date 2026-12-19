@@ -2,6 +2,7 @@ import { Contrast, Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useUtcClock } from '../hooks/useUtcClock';
 import { useLenisScroll } from '../hooks/LenisContext';
+import { STICKY_FILTER_NAV_SYNC } from '../config';
 import { Logo } from './Logo';
 import { Magnetic } from './Magnetic';
 
@@ -46,6 +47,15 @@ export function TopNav({
     return () => window.removeEventListener('scroll', onScroll);
   }, [menuOpen]);
 
+  // Expose nav visibility on <html> so sticky filter bars glide cleanly without context churn
+  useEffect(() => {
+    const syncHidden = STICKY_FILTER_NAV_SYNC && hidden;
+    document.documentElement.setAttribute('data-nav-hidden', syncHidden ? 'true' : 'false');
+    return () => {
+      document.documentElement.setAttribute('data-nav-hidden', 'false');
+    };
+  }, [hidden]);
+
   // Close mobile drawer on Escape
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -77,7 +87,6 @@ export function TopNav({
             className="group inline-flex items-center gap-2 font-mono text-label font-semibold uppercase tracking-[0.14em] text-fg transition-colors hover:bg-inv-bg hover:text-inv-fg"
           >
             <Logo size={18} />
-            <span aria-hidden="true" className="inline-block h-2 w-2 bg-current" />
             <span>{vehicle}</span>
           </a>
           <span className="hidden h-3 w-px bg-line sm:inline-block" aria-hidden="true" />

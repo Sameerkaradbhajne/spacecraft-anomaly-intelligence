@@ -5,7 +5,7 @@ import { ChannelHealth } from '../components/ChannelHealth';
 import { Plot } from '../components/PlotlyChart';
 import { useFilters } from '../data/FilterContext';
 import { useLenisScroll } from '../hooks/LenisContext';
-import { ANOMALY_THRESHOLD } from '../config';
+import { ANOMALY_THRESHOLD, ESSENTIAL_LABEL_CONTRAST } from '../config';
 import { getPlotlyTheme } from '../utils/plotlyTheme';
 import { CHART_MONOCHROME, FONTS, PALETTE } from '../styles/tokens';
 
@@ -889,7 +889,7 @@ export function Telemetry({
       }
     >
       {/* Sticky square hairline filter bar */}
-      <div className="sticky top-nav z-30 mb-6 border border-line bg-surface">
+      <div className="telemetry-sticky-bar sticky z-30 mb-6 border border-line bg-surface">
         <div className="flex flex-col divide-y divide-line lg:flex-row lg:items-center lg:justify-between lg:divide-x lg:divide-y-0">
           {/* Channel toggles */}
           <div className="flex flex-wrap items-center gap-2 p-3">
@@ -1055,7 +1055,7 @@ export function Telemetry({
               <span className="inline-block h-2.5 w-4 border border-fg hatch-pattern" />
               ANOMALY WINDOW (A-00X)
             </span>
-            <span className="ml-auto text-fg-subtle">
+            <span className={`ml-auto ${ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'}`}>
               HOVER: UNIFIED MONO READOUT
             </span>
           </>
@@ -1069,7 +1069,7 @@ export function Telemetry({
           <div>
             {/* Synced live hover readout bar */}
             <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 border border-line bg-bg px-3 py-2 font-mono text-[10px] uppercase tracking-[0.08em] tabular">
-              <span className="text-fg-subtle">
+              <span className={ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'}>
                 {hoveredReadout
                   ? `T ${hoveredReadout.timestamp.slice(0, 19).replace('T', ' ')}Z`
                   : 'HOVER TRACE FOR LIVE READOUT / CLICK A-00X TO INSPECT'}
@@ -1149,7 +1149,11 @@ export function Telemetry({
         </ChartFrame>
 
         {/* One-line METHOD strip under the anomaly score chart */}
-        <div className="border border-line bg-surface px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.08em] text-fg-subtle lg:col-span-12">
+        <div
+          className={`border border-line bg-surface px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.08em] lg:col-span-12 ${
+            ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+          }`}
+        >
           METHOD // Score = reconstruction error of windowed multichannel input / threshold{' '}
           {ANOMALY_THRESHOLD.toFixed(2)} / explanations = per-channel error share / mock data
           pending model.

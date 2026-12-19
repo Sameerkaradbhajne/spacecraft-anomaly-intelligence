@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { ESSENTIAL_LABEL_CONTRAST } from '../config';
 import { Panel } from './Panel';
 
 function fmtVal(v) {
@@ -162,7 +163,11 @@ export function ChannelHealth({
 
               <div
                 className={`font-mono text-[9px] uppercase tracking-[0.1em] ${
-                  isAlert ? 'text-inv-fg opacity-80' : 'text-fg-subtle'
+                  isAlert
+                    ? 'text-inv-fg opacity-80'
+                    : ESSENTIAL_LABEL_CONTRAST
+                      ? 'text-fg-muted'
+                      : 'text-fg-subtle'
                 }`}
               >
                 {status === 'ALERT'

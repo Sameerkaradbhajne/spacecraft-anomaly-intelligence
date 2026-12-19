@@ -47,7 +47,11 @@ export default {
       stat: ['clamp(32px, 3.5vw, 52px)', { lineHeight: '1', letterSpacing: '-0.03em' }],
       'display-sm': ['clamp(40px, 5vw, 72px)', { lineHeight: '0.95', letterSpacing: '-0.03em' }],
       'display-md': ['clamp(52px, 7.5vw, 112px)', { lineHeight: '0.92', letterSpacing: '-0.035em' }],
-      hero: ['clamp(64px, 11vw, 180px)', { lineHeight: '0.88', letterSpacing: '-0.04em' }],
+      interlude: ['clamp(36px, 5.6vw, 84px)', { lineHeight: '0.95', letterSpacing: '-0.03em' }],
+      'insight-num': ['clamp(72px, 8vw, 124px)', { lineHeight: '0.85', letterSpacing: '-0.03em' }],
+      'overview-stat': ['clamp(88px, 10.5vw, 132px)', { lineHeight: '0.9', letterSpacing: '-0.04em' }],
+      'footer-title': ['clamp(44px, 8.5vw, 136px)', { lineHeight: '0.9', letterSpacing: '-0.035em' }],
+      hero: ['clamp(64px, 11.2vw, 164px)', { lineHeight: '0.86', letterSpacing: '-0.035em' }],
     },
     borderRadius: {
       none: '0px',

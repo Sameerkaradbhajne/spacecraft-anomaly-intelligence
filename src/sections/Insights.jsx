@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Section, Tag } from '../components';
 import { Figure } from '../components/Figure';
 import { useFilters } from '../data/FilterContext';
-import { ANOMALY_THRESHOLD, IMAGES_ENABLED } from '../config';
+import { ANOMALY_THRESHOLD, ESSENTIAL_LABEL_CONTRAST, IMAGES_ENABLED } from '../config';
 
 const ORBIT_MIN = 95;
 
@@ -144,29 +144,32 @@ export function Insights({
           {/* Insight 01 — wide left */}
           <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-7 md:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
+              <span className="font-display text-[clamp(72px,8vw,124px)] font-normal leading-[0.85] tracking-[-0.03em] text-fg tabular">
                 01
               </span>
-              <div className="flex items-start gap-3">
+              <div className="flex shrink-0 flex-col items-end gap-3">
+                <Tag variant="outline">
+                  CHANNEL FREQUENCY
+                </Tag>
                 {IMAGES_ENABLED ? (
                   <Figure
                     src="/images/insight-battery.webp"
                     alt="Spacecraft battery cell array"
                     width={640}
                     height={640}
-                    crosshairs={false}
-                    className="hidden w-14 shrink-0 sm:block"
+                    figNumber="FIG 02"
+                    subject="BATTERY"
+                    source=""
+                    crosshairs
+                    className="hidden sm:block sm:w-32 lg:w-40"
                   />
                 ) : null}
-                <Tag variant="outline">
-                  CHANNEL FREQUENCY
-                </Tag>
               </div>
             </div>
 
-            <div className="my-8">
-              <p className="font-sans text-sm leading-relaxed text-fg-muted">
-                <strong className="font-mono text-xs font-medium text-fg">
+            <div className="my-6">
+              <p className="font-sans text-base leading-relaxed text-fg-muted">
+                <strong className="font-mono text-sm font-semibold text-fg">
                   {computed.topChannel.key.toUpperCase()}
                 </strong>{' '}
                 appears most frequently across flagged windows ({computed.topChannel.count} of{' '}
@@ -202,30 +205,33 @@ export function Insights({
           {/* Insight 02 — compact right */}
           <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-5 md:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
+              <span className="font-display text-[clamp(72px,8vw,124px)] font-normal leading-[0.85] tracking-[-0.03em] text-fg tabular">
                 02
               </span>
-              <div className="flex items-start gap-3">
-                {IMAGES_ENABLED ? (
-                  <Figure
-                    src="/images/insight-orbit.webp"
-                    alt="Orbital cloud curvature"
-                    width={640}
-                    height={640}
-                    crosshairs={false}
-                    className="hidden w-14 shrink-0 sm:block"
-                  />
-                ) : null}
+              <div className="flex shrink-0 flex-col items-end gap-3">
                 <Tag variant="outline">
                   ORBIT PHASE
                 </Tag>
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-orbit.webp"
+                    alt="Curved Earth horizon from orbit"
+                    width={640}
+                    height={640}
+                    figNumber="FIG 03"
+                    subject="HORIZON"
+                    source=""
+                    crosshairs
+                    className="hidden sm:block sm:w-32 lg:w-40"
+                  />
+                ) : null}
               </div>
             </div>
 
-            <div className="my-8">
-              <p className="font-sans text-sm leading-relaxed text-fg-muted">
+            <div className="my-6">
+              <p className="font-sans text-base leading-relaxed text-fg-muted">
                 Alert midpoints cluster within orbit quadrant{' '}
-                <strong className="font-mono text-xs font-medium text-fg">
+                <strong className="font-mono text-sm font-semibold text-fg">
                   {computed.peakPhase.label}
                 </strong>{' '}
                 ({computed.peakPhase.count} event{computed.peakPhase.count === 1 ? '' : 's'} on the
@@ -241,7 +247,9 @@ export function Insights({
                 const isPeak = p.label === computed.peakPhase.label;
                 return (
                   <div key={p.label} className="flex flex-col items-center gap-1.5 font-mono text-micro tabular">
-                    <span className="text-fg-subtle">{p.count}</span>
+                    <span className={ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'}>
+                      {p.count}
+                    </span>
                     <div
                       className={`w-full border ${
                         isPeak
@@ -250,7 +258,11 @@ export function Insights({
                       }`}
                       style={{ height: `${h}px` }}
                     />
-                    <span className="text-[9px] text-fg-subtle">
+                    <span
+                      className={`text-[9px] ${
+                        ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+                      }`}
+                    >
                       {p.label}
                     </span>
                   </div>
@@ -262,30 +274,33 @@ export function Insights({
           {/* Insight 03 — compact left */}
           <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-5 md:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
+              <span className="font-display text-[clamp(72px,8vw,124px)] font-normal leading-[0.85] tracking-[-0.03em] text-fg tabular">
                 03
               </span>
-              <div className="flex items-start gap-3">
-                {IMAGES_ENABLED ? (
-                  <Figure
-                    src="/images/insight-gyro.webp"
-                    alt="Reaction wheel bearing assembly"
-                    width={640}
-                    height={640}
-                    crosshairs={false}
-                    className="hidden w-14 shrink-0 sm:block"
-                  />
-                ) : null}
+              <div className="flex shrink-0 flex-col items-end gap-3">
                 <Tag variant="inverted">
                   PEAK SCORE
                 </Tag>
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-gyro.webp"
+                    alt="Machined reaction wheel bearing assembly"
+                    width={640}
+                    height={640}
+                    figNumber="FIG 04"
+                    subject="WHEEL"
+                    source=""
+                    crosshairs
+                    className="hidden sm:block sm:w-32 lg:w-40"
+                  />
+                ) : null}
               </div>
             </div>
 
-            <div className="my-8">
-              <p className="font-sans text-sm leading-relaxed text-fg-muted">
+            <div className="my-6">
+              <p className="font-sans text-base leading-relaxed text-fg-muted">
                 Maximum anomaly score reached{' '}
-                <strong className="font-mono text-xs font-medium text-fg tabular">
+                <strong className="font-mono text-sm font-semibold text-fg tabular">
                   {computed.peakRow.anomaly_score.toFixed(3)}
                 </strong>{' '}
                 at {formatUtc(computed.peakRow.timestamp)} during{' '}
@@ -307,7 +322,11 @@ export function Insights({
                   style={{ left: `${ANOMALY_THRESHOLD * 100}%` }}
                 />
               </div>
-              <div className="mt-2 flex justify-between font-mono text-micro text-fg-subtle tabular">
+              <div
+                className={`mt-2 flex justify-between font-mono text-micro tabular ${
+                  ESSENTIAL_LABEL_CONTRAST ? 'text-fg-muted' : 'text-fg-subtle'
+                }`}
+              >
                 <span>0.00</span>
                 <span>THR {ANOMALY_THRESHOLD.toFixed(2)}</span>
                 <span>{computed.peakRow.anomaly_score.toFixed(2)} / 1.00</span>
@@ -318,34 +337,37 @@ export function Insights({
           {/* Insight 04 — wide right */}
           <article className="quiet-hover group flex flex-col justify-between bg-surface p-6 md:col-span-7 md:p-8">
             <div className="flex items-start justify-between gap-4">
-              <span className="font-display text-[clamp(72px,8vw,124px)] leading-[0.82] tracking-[-0.04em] tabular">
+              <span className="font-display text-[clamp(72px,8vw,124px)] font-normal leading-[0.85] tracking-[-0.03em] text-fg tabular">
                 04
               </span>
-              <div className="flex items-start gap-3">
-                {IMAGES_ENABLED ? (
-                  <Figure
-                    src="/images/insight-thermal.webp"
-                    alt="Thermal louver and MLI foil blanket"
-                    width={640}
-                    height={640}
-                    crosshairs={false}
-                    className="hidden w-14 shrink-0 sm:block"
-                  />
-                ) : null}
+              <div className="flex shrink-0 flex-col items-end gap-3">
                 <Tag variant="outline">
                   DEVIATION MAGNITUDE
                 </Tag>
+                {IMAGES_ENABLED ? (
+                  <Figure
+                    src="/images/insight-thermal.webp"
+                    alt="Spacecraft thermal radiator ribs and foil insulation"
+                    width={640}
+                    height={640}
+                    figNumber="FIG 05"
+                    subject="RADIATOR"
+                    source=""
+                    crosshairs
+                    className="hidden sm:block sm:w-32 lg:w-40"
+                  />
+                ) : null}
               </div>
             </div>
 
-            <div className="my-8">
-              <p className="font-sans text-sm leading-relaxed text-fg-muted">
+            <div className="my-6">
+              <p className="font-sans text-base leading-relaxed text-fg-muted">
                 Largest abnormal mean shift occurs on{' '}
-                <strong className="font-mono text-xs font-medium text-fg">
+                <strong className="font-mono text-sm font-semibold text-fg">
                   {computed.topDev.key}
                 </strong>
                 :{' '}
-                <strong className="font-mono text-xs font-medium text-fg tabular">
+                <strong className="font-mono text-sm font-semibold text-fg tabular">
                   {computed.topDev.zShift.toFixed(2)}σ
                 </strong>{' '}
                 from nominal baseline ({computed.topDev.normalMean.toFixed(2)} →{' '}

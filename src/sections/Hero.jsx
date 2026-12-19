@@ -4,15 +4,27 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Button, Ticker } from '../components';
 import { Magnetic } from '../components/Magnetic';
 import { SatelliteSvgFallback } from '../components/SatelliteSvgFallback';
+import { Starfield } from '../components/Starfield';
 import { useUtcClock } from '../hooks/useUtcClock';
 import { useLenisScroll } from '../hooks/LenisContext';
-import { IMAGES_ENABLED, USE_SATELLITE_V2 } from '../config';
+import {
+  GLASS_PANELS,
+  HERO_BG_IMAGE,
+  HERO_GRID_GLOW_BOOST,
+  HERO_LIMB_BOOST,
+  HERO_STARS,
+  IMAGE_COLOUR,
+  IMAGES_ENABLED,
+  SATELLITE_VERSION,
+  TRANSPARENT_SATELLITE_FRAME,
+  USE_SATELLITE_V2,
+} from '../config';
 
-const SatelliteCanvas = lazy(() =>
-  USE_SATELLITE_V2
-    ? import('../components/SatelliteCanvasV2')
-    : import('../components/SatelliteCanvas')
-);
+const SatelliteCanvas = lazy(() => {
+  if (SATELLITE_VERSION === 3) return import('../components/SatelliteCanvasV3');
+  if (SATELLITE_VERSION === 2 || USE_SATELLITE_V2) return import('../components/SatelliteCanvasV2');
+  return import('../components/SatelliteCanvas');
+});
 
 const HEADLINE_LINES = [
   { text: 'SIGNAL', italic: false },
@@ -111,27 +123,118 @@ export function Hero({
         onMouseLeave={handleHeroPointerLeave}
         className="relative mx-auto flex min-h-[calc(100vh-56px)] w-full max-w-shell flex-col overflow-hidden border-x border-line"
       >
-        {/* Subtle low-opacity Earth horizon/limb image behind the 12-column grid */}
+        {/* Hero background imagery (controlled colour exception in dark theme when IMAGE_COLOUR is true) */}
         {IMAGES_ENABLED ? (
-          <img
-            src="/images/hero-earth-limb.webp"
-            alt=""
+          !IMAGE_COLOUR ? (
+            <img
+              src="/images/hero-earth-limb.webp"
+              alt=""
+              aria-hidden="true"
+              width={1600}
+              height={900}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className={`hero-bg-mask pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom ${
+                theme === 'light'
+                  ? `${HERO_LIMB_BOOST ? 'opacity-[0.13]' : 'opacity-[0.09]'} invert`
+                  : HERO_LIMB_BOOST
+                    ? 'opacity-[0.24]'
+                    : 'opacity-[0.20]'
+              }`}
+              style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.8)' }}
+            />
+          ) : theme === 'light' ? (
+            <img
+              src="/images/earth-night.webp"
+              alt=""
+              aria-hidden="true"
+              width={1920}
+              height={1080}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="hero-bg-mask hero-slow-scale pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_78%] opacity-[0.15] invert"
+              style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.85)' }}
+            />
+          ) : HERO_BG_IMAGE === 'limb' ? (
+            <img
+              src="/images/hero-earth-limb.webp"
+              alt=""
+              aria-hidden="true"
+              width={1600}
+              height={900}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className={`hero-bg-mask pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom ${
+                HERO_LIMB_BOOST ? 'opacity-[0.24]' : 'opacity-[0.20]'
+              }`}
+              style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.8)' }}
+            />
+          ) : (
+            <>
+              <picture className="pointer-events-none absolute inset-0 h-full w-full">
+                {HERO_BG_IMAGE === 'night-colour' ? (
+                  <source
+                    media="(max-width: 767px)"
+                    srcSet="/images/earth-night-mobile.webp"
+                  />
+                ) : null}
+                <img
+                  src={
+                    HERO_BG_IMAGE === 'night-colour'
+                      ? '/images/earth-night.webp'
+                      : '/images/hero-earth-night.webp'
+                  }
+                  alt=""
+                  aria-hidden="true"
+                  width={1920}
+                  height={1080}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="hero-slow-scale h-full w-full object-cover object-[50%_70%] opacity-[0.75]"
+                  style={
+                    HERO_BG_IMAGE === 'night'
+                      ? { filter: 'grayscale(1) contrast(1.12) brightness(0.88)' }
+                      : undefined
+                  }
+                />
+              </picture>
+
+              {/* Minimal veils: top 8% fade and bottom 15% fade ending in #000000 (no left veil) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: [
+                    'linear-gradient(to bottom, #000000 0%, rgba(0,0,0,0) 8%)',
+                    'linear-gradient(to top, #000000 0%, rgba(0,0,0,0) 15%)',
+                  ].join(', '),
+                }}
+              />
+            </>
+          )
+        ) : null}
+
+        {HERO_STARS && IMAGES_ENABLED && theme !== 'light' ? (
+          <Starfield count={120} twinkleCount={10} seed={107} className="hero-stars-mask z-[1]" />
+        ) : null}
+
+        {IMAGES_ENABLED && IMAGE_COLOUR ? (
+          <div
             aria-hidden="true"
-            width={1600}
-            height={900}
-            loading="eager"
-            decoding="async"
-            className={`hero-bg-mask pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom ${
-              theme === 'light' ? 'opacity-[0.08] invert' : 'opacity-[0.14]'
-            }`}
-            style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.8)' }}
-          />
+            className="pointer-events-none absolute bottom-1.5 left-4 z-10 font-mono text-[10px] uppercase tracking-[0.08em] text-fg-muted sm:left-6"
+          >
+            FIG 00 / ORBITAL NIGHT PASS
+          </div>
         ) : null}
 
         {/* Visible 12-column vertical hairline grid */}
         <div
           aria-hidden="true"
-          className="hairline-grid-bg pointer-events-none absolute inset-0 opacity-60"
+          className="hairline-grid-bg pointer-events-none absolute inset-0 z-[2] opacity-60"
         />
 
         {/* Soft radial brightening following cursor over grid lines (white 8%, 300px) */}
@@ -144,7 +247,7 @@ export function Hero({
               backgroundImage:
                 theme === 'light'
                   ? 'linear-gradient(to right, rgba(0,0,0,0.08) 1px, transparent 1px)'
-                  : 'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px)',
+                  : `linear-gradient(to right, rgba(255,255,255,${HERO_GRID_GLOW_BOOST ? 0.12 : 0.08}) 1px, transparent 1px)`,
               backgroundSize: 'calc(100% / 12) 100%',
               backgroundPosition: 'left top',
             }}
@@ -174,7 +277,10 @@ export function Hero({
             style={pointerEnabled ? { x: headShiftX } : undefined}
             className="lg:col-span-7"
           >
-            <h1 className="font-display text-[clamp(64px,11.2vw,164px)] font-normal leading-[0.86] tracking-[-0.04em] text-fg">
+            <h1
+              className="font-display text-hero font-normal text-fg"
+              style={theme !== 'light' ? { textShadow: '0 0 24px rgba(0,0,0,0.55)' } : undefined}
+            >
               {HEADLINE_LINES.map((line, index) => (
                 <span key={line.text} className="block overflow-hidden">
                   <motion.span
@@ -206,21 +312,45 @@ export function Hero({
                 id="hero-3d-slot"
                 aria-label="Interactive 3D spacecraft model"
                 className={`relative flex aspect-square w-full flex-col justify-between overflow-hidden border border-line lg:aspect-[5/4] ${
-                  USE_SATELLITE_V2 && theme === 'light' ? 'bg-paper' : 'bg-black'
+                  SATELLITE_VERSION >= 2 && theme === 'light'
+                    ? 'bg-paper'
+                    : TRANSPARENT_SATELLITE_FRAME
+                      ? 'bg-transparent'
+                      : 'bg-black'
                 }`}
               >
+                {TRANSPARENT_SATELLITE_FRAME && theme !== 'light' ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(circle at center, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 60%)',
+                    }}
+                  />
+                ) : null}
                 <div
                   className={`pointer-events-none relative z-10 flex items-center justify-between border-b px-3.5 py-2 font-mono text-micro uppercase tracking-[0.1em] ${
-                    USE_SATELLITE_V2 && theme === 'light'
+                    SATELLITE_VERSION >= 2 && theme === 'light'
                       ? 'border-mist bg-paper text-ash'
-                      : 'border-rule bg-black text-silver'
+                      : TRANSPARENT_SATELLITE_FRAME
+                        ? 'border-rule bg-transparent text-silver'
+                        : 'border-rule bg-black text-silver'
                   }`}
                 >
                   <span>FIG 00 / ORBITAL BUS</span>
                   <span>{vehicle}</span>
                 </div>
 
-                <div className={`relative flex-1 ${USE_SATELLITE_V2 && theme === 'light' ? 'bg-paper' : 'bg-black'}`}>
+                <div
+                  className={`relative flex-1 ${
+                    SATELLITE_VERSION >= 2 && theme === 'light'
+                      ? 'bg-paper'
+                      : TRANSPARENT_SATELLITE_FRAME
+                        ? 'bg-transparent'
+                        : 'bg-black'
+                  }`}
+                >
                   <Suspense fallback={<SatelliteSvgFallback label="LOADING 3D BUS..." />}>
                     <SatelliteCanvas theme={theme} />
                   </Suspense>
@@ -228,9 +358,11 @@ export function Hero({
 
                 <div
                   className={`pointer-events-none relative z-10 flex items-center justify-between border-t px-3.5 py-2 font-mono text-micro uppercase tracking-[0.1em] tabular ${
-                    USE_SATELLITE_V2 && theme === 'light'
+                    SATELLITE_VERSION >= 2 && theme === 'light'
                       ? 'border-mist bg-paper text-ash'
-                      : 'border-rule bg-black text-silver'
+                      : TRANSPARENT_SATELLITE_FRAME
+                        ? 'border-rule bg-transparent text-silver'
+                        : 'border-rule bg-black text-silver'
                   }`}
                 >
                   <span>ALT {altKm != null ? `${altKm} KM` : '---'}</span>
@@ -245,9 +377,16 @@ export function Hero({
         <div className="relative z-10 grid grid-cols-1 gap-6 border-t border-line px-4 py-6 md:px-6 lg:grid-cols-12 lg:items-end">
           {/* Bottom-left: short engineer description + 2 CTAs */}
           <div className="lg:col-span-7">
-            <p className="max-w-xl font-sans text-sm leading-relaxed text-fg-muted">
-              MULTI-CHANNEL ORBITAL TELEMETRY MONITOR AND ANOMALY ISOLATION
-              INTERFACE. INGESTS SIX SUBSYSTEM STREAMS WITH ZERO-COLOR DIAGNOSTICS.
+            <p
+              className={`max-w-[52ch] font-sans text-base leading-relaxed text-fg-muted ${
+                theme !== 'light'
+                  ? 'bg-[radial-gradient(ellipse_at_left,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0)_75%)]'
+                  : ''
+              }`}
+            >
+              <span className="text-fg">Multi-channel orbital telemetry</span> monitor and{' '}
+              <span className="text-fg">anomaly isolation</span> interface. Ingests six
+              subsystem streams with zero-color diagnostics.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Magnetic>
@@ -275,8 +414,20 @@ export function Hero({
 
           {/* Bottom-right: compact mono readouts block */}
           <div className="lg:col-span-5">
-            <dl className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4 lg:grid-cols-2">
-              <div className="bg-surface px-3.5 py-2.5">
+            <dl
+              className={
+                GLASS_PANELS
+                  ? 'glass grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2'
+                  : 'grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4 lg:grid-cols-2'
+              }
+            >
+              <div
+                className={
+                  GLASS_PANELS
+                    ? 'border-b border-r glass-divider px-3.5 py-2.5 sm:border-b-0 lg:border-b'
+                    : 'bg-surface px-3.5 py-2.5'
+                }
+              >
                 <dt className="font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
                   VEHICLE
                 </dt>
@@ -284,7 +435,13 @@ export function Hero({
                   {vehicle}
                 </dd>
               </div>
-              <div className="bg-surface px-3.5 py-2.5">
+              <div
+                className={
+                  GLASS_PANELS
+                    ? 'border-b glass-divider px-3.5 py-2.5 sm:border-b-0 sm:border-r lg:border-b lg:border-r-0'
+                    : 'bg-surface px-3.5 py-2.5'
+                }
+              >
                 <dt className="font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
                   ORBIT NO.
                 </dt>
@@ -292,7 +449,13 @@ export function Hero({
                   {orbit.toLocaleString('en-US')}
                 </dd>
               </div>
-              <div className="bg-surface px-3.5 py-2.5">
+              <div
+                className={
+                  GLASS_PANELS
+                    ? 'border-r glass-divider px-3.5 py-2.5'
+                    : 'bg-surface px-3.5 py-2.5'
+                }
+              >
                 <dt className="font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
                   LINK
                 </dt>
@@ -300,7 +463,7 @@ export function Hero({
                   {link}
                 </dd>
               </div>
-              <div className="bg-surface px-3.5 py-2.5">
+              <div className={GLASS_PANELS ? 'px-3.5 py-2.5' : 'bg-surface px-3.5 py-2.5'}>
                 <dt className="font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle">
                   UTC
                 </dt>

@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { CustomCursor, TopNav } from './components';
 import { InterludeBand } from './components/InterludeBand';
 import { IntroCurtain } from './components/IntroCurtain';
 import { ScrollProgress } from './components/ScrollProgress';
+import { Starfield } from './components/Starfield';
 import { Hero } from './sections/Hero';
 import { Overview } from './sections/Overview';
 import { Insights } from './sections/Insights';
@@ -10,7 +12,16 @@ import { useData } from './hooks/useData';
 import { useFilters } from './data/FilterContext';
 import { useLenisScroll } from './hooks/LenisContext';
 import { useTheme } from './hooks/useTheme';
-import { IMAGES_ENABLED, INTRO_ENABLED, TEAM_NAME, computeHealthStatus } from './config';
+import {
+  FOOTER_IMAGE,
+  HERO_STARS,
+  IMAGE_COLOUR,
+  IMAGE_FADE_IN_ENABLED,
+  IMAGES_ENABLED,
+  INTRO_ENABLED,
+  TEAM_NAME,
+  computeHealthStatus,
+} from './config';
 
 // Code-split heavy Plotly sections so initial paint stays light
 const Telemetry = lazy(() =>
@@ -44,6 +55,7 @@ function SectionSkeleton({ id, label }) {
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
+  const prefersReduced = useReducedMotion();
   const { scrollToSection } = useLenisScroll();
 
   const { data, loading: dataLoading, error: dataError, reload } = useData();
@@ -216,44 +228,139 @@ export default function App() {
       {/* Editorial monochrome footer */}
       <footer className="relative overflow-hidden border-t border-line bg-bg">
         {IMAGES_ENABLED ? (
-          <img
-            src="/images/footer-horizon.webp"
-            alt=""
-            aria-hidden="true"
-            width={1600}
-            height={900}
-            loading="lazy"
-            decoding="async"
-            className={`footer-bg-mask pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom ${
-              theme === 'light' ? 'opacity-[0.09] invert' : 'opacity-[0.2]'
-            }`}
-            style={{ filter: 'grayscale(1) contrast(1.15) brightness(0.8)' }}
-          />
+          FOOTER_IMAGE === 'nebula' && IMAGE_COLOUR ? (
+            <>
+              <picture
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 overflow-hidden"
+              >
+                <source
+                  media="(max-width: 767px)"
+                  srcSet="/images/footer-nebula-mobile.webp"
+                />
+                <img
+                  src="/images/footer-nebula.webp"
+                  alt=""
+                  width={1920}
+                  height={1080}
+                  loading="lazy"
+                  decoding="async"
+                  className={`footer-nebula-scale h-full w-full object-cover object-[30%_60%] ${
+                    theme === 'light' ? 'opacity-[0.18] invert' : 'opacity-[0.7]'
+                  }`}
+                  style={
+                    theme === 'light'
+                      ? { filter: 'grayscale(1)' }
+                      : undefined
+                  }
+                />
+              </picture>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    theme === 'light'
+                      ? [
+                          'linear-gradient(to bottom, #FFFFFF 0%, rgba(255,255,255,0) 8%)',
+                          'linear-gradient(to top, #FFFFFF 0%, rgba(255,255,255,0) 15%)',
+                        ].join(', ')
+                      : [
+                          'linear-gradient(to bottom, #000000 0%, rgba(0,0,0,0) 8%)',
+                          'linear-gradient(to top, #000000 0%, rgba(0,0,0,0) 15%)',
+                          'radial-gradient(circle at 46% 58%, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 20%)',
+                        ].join(', '),
+                }}
+              />
+              {HERO_STARS && theme !== 'light' ? (
+                <Starfield count={30} twinkleCount={3} seed={707} className="footer-stars-mask" />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <motion.img
+                src={IMAGE_COLOUR ? '/images/earth-night.webp' : '/images/footer-horizon.webp'}
+                alt=""
+                aria-hidden="true"
+                width={IMAGE_COLOUR ? 1920 : 1600}
+                height={IMAGE_COLOUR ? 1080 : 900}
+                loading="lazy"
+                decoding="async"
+                initial={IMAGE_FADE_IN_ENABLED && !prefersReduced ? { opacity: 0 } : false}
+                whileInView={{
+                  opacity: IMAGE_COLOUR
+                    ? theme === 'light'
+                      ? 0.15
+                      : 0.4
+                    : theme === 'light'
+                      ? 0.25
+                      : 0.45,
+                }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{
+                  duration: IMAGE_FADE_IN_ENABLED && !prefersReduced ? 0.7 : 0,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className={`pointer-events-none absolute w-full object-cover ${
+                  IMAGE_COLOUR
+                    ? 'inset-0 h-full scale-y-[-1] object-[50%_75%]'
+                    : 'inset-x-0 bottom-[6%] h-[82%] object-[50%_92%]'
+                } ${theme === 'light' ? 'invert' : ''}`}
+                style={
+                  !IMAGE_COLOUR || theme === 'light'
+                    ? { filter: 'grayscale(1) contrast(1.2) brightness(0.9)' }
+                    : undefined
+                }
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    theme === 'light'
+                      ? 'linear-gradient(to top, #FFFFFF 0%, rgba(255,255,255,0.65) 35%, rgba(255,255,255,0) 75%)'
+                      : 'linear-gradient(to top, #000000 0%, rgba(0,0,0,0.65) 35%, rgba(0,0,0,0) 75%)',
+                }}
+              />
+              {HERO_STARS && theme !== 'light' ? (
+                <Starfield count={60} twinkleCount={5} seed={707} className="footer-stars-mask" />
+              ) : null}
+            </>
+          )
         ) : null}
-        <div className="relative z-10 mx-auto max-w-shell border-x border-line px-4 py-12 md:px-6 md:py-16">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle tabular">
+        <div className="relative z-10 mx-auto flex min-h-[70vh] max-w-shell flex-col justify-between border-x border-line px-4 py-12 md:px-6 md:py-16">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 font-mono text-xs uppercase tracking-[0.1em] text-fg-muted tabular">
             <span>{vehicle} / ORBIT {orbit.toLocaleString('en-US')}</span>
-            <span>STRICT MONOCHROME SYSTEM</span>
+            <span>SAT-07 / GROUND SEGMENT / UTC</span>
           </div>
 
-          <h2 className="font-display text-[clamp(44px,8.5vw,136px)] font-normal leading-[0.88] tracking-[-0.04em] text-fg">
+          <h2
+            className="my-auto py-12 font-display text-[clamp(44px,8.5vw,136px)] font-normal leading-[0.9] tracking-[-0.035em] text-fg"
+            style={theme !== 'light' ? { textShadow: '0 0 24px rgba(0,0,0,0.55)' } : undefined}
+          >
             Spacecraft Anomaly
             <br />
             <span className="italic">Intelligence.</span>
           </h2>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 border-t border-line pt-6 font-mono text-micro uppercase tracking-[0.1em] text-fg-subtle sm:grid-cols-3">
+          <div
+            className={`grid grid-cols-1 gap-6 border-t border-line pt-6 font-mono text-fg-muted sm:grid-cols-3 ${
+              theme !== 'light'
+                ? 'bg-[linear-gradient(to_top,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0)_100%)]'
+                : ''
+            }`}
+          >
             <div>
-              <span className="block text-fg">TEAM</span>
-              <span className="mt-1 block">{TEAM_NAME}</span>
+              <span className="block text-xs uppercase tracking-[0.1em] text-fg">TEAM</span>
+              <span className="mt-1.5 block text-sm text-fg-muted">{TEAM_NAME}</span>
             </div>
             <div>
-              <span className="block text-fg">DATASET</span>
-              <span className="mt-1 block">MOCK DATA, REPLACE VIA adapter.js</span>
+              <span className="block text-xs uppercase tracking-[0.1em] text-fg">DATASET</span>
+              <span className="mt-1.5 block text-sm text-fg-muted">MOCK DATA, REPLACE VIA adapter.js</span>
             </div>
             <div className="sm:text-right">
-              <span className="block text-fg">VERSION</span>
-              <span className="mt-1 block tabular">V1.0 / UI ONLY</span>
+              <span className="block text-xs uppercase tracking-[0.1em] text-fg">VERSION</span>
+              <span className="mt-1.5 block text-sm text-fg-muted tabular">V1.0 / UI ONLY</span>
             </div>
           </div>
         </div>
