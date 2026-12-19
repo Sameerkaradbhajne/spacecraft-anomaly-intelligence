@@ -10,11 +10,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-000000?style=flat-square)](./LICENSE)
 [![Build](https://img.shields.io/badge/Vite_Build-Passing-000000?style=flat-square)](#15-performance)
 
-zero border radius, tabular engineering readouts, interactive Plotly.js diagnostics, a procedural Three.js 3D spacecraft model, and a single plug-and-play data adapter layer.
+An editorial, high-contrast telemetry workspace built on a strict monochrome system (`0px` border radius, `1px` hairline grid, tabular engineering readouts) with interactive Plotly.js diagnostics, a procedural Three.js 3D spacecraft model, a lazy-loaded 3D robot cursor (`Bolt B-07`), and a single plug-and-play data adapter layer.
 
 - **Repository:** https://github.com/Sameerkaradbhajne/spacecraft-anomaly-intelligence
 - **Local Preview:** `http://localhost:5173` (via `npm run dev`)
-- **Team:** `TEAM <YOUR TEAM NAME>`
+- **Team:** `PROMETHUS`
 - **Hackathon / Round:** Datathon — Round 2: Data Visualization
 
 ---
@@ -27,17 +27,17 @@ zero border radius, tabular engineering readouts, interactive Plotly.js diagnost
 
 ## 2. Visual Showcase
 
-![Close-up monochrome spacecraft solar array wing used in the dashboard interlude band](./public/images/interlude-solar-array.webp)
+![Earth horizon at night from orbit used in Hero and Overview backdrops](./public/images/earth-night.webp)
 
 | Asset | Section | Subject |
 |---|---|---|
-| [`hero-earth-limb.webp`](./public/images/hero-earth-limb.webp) | Hero Backdrop | Earth horizon limb behind the 12-column grid and 3D spacecraft |
+| [`earth-night.webp`](./public/images/earth-night.webp) | Hero & `01 / Overview` Backdrop | Orbital night pass Earth limb (`earth-night-mobile.webp` on mobile) |
 | [`interlude-solar-array.webp`](./public/images/interlude-solar-array.webp) | Interlude Band | Solar array truss between Overview and Telemetry |
 | [`insight-battery.webp`](./public/images/insight-battery.webp) | `04 / Insights` (`FIG 02`) | Cylindrical lithium battery cell pack |
 | [`insight-orbit.webp`](./public/images/insight-orbit.webp) | `04 / Insights` (`FIG 03`) | Curved orbital horizon |
 | [`insight-gyro.webp`](./public/images/insight-gyro.webp) | `04 / Insights` (`FIG 04`) | Machined reaction wheel bearing assembly |
 | [`insight-thermal.webp`](./public/images/insight-thermal.webp) | `04 / Insights` (`FIG 05`) | Thermal radiator ribs and foil insulation |
-| [`footer-horizon.webp`](./public/images/footer-horizon.webp) | Footer | Orbital horizon behind closing title |
+| [`footer-nebula.webp`](./public/images/footer-nebula.webp) | Footer | Earth and cold teal nebula backdrop (`footer-nebula-mobile.webp` on mobile) |
 
 > **Note on live UI screenshots:** Automated headless browser screenshot capture (`docs/screenshots/`) could not be run in this offline environment. Start `npm run dev` and visit `http://localhost:5173` to inspect the live rendered Hero, Overview, Telemetry, Alerts, and Insights views in both dark and inverted light themes.
 
@@ -73,15 +73,15 @@ Spacecraft operate in harsh orbital environments where physical repair is imposs
 
 ## 6. Features
 
-- **Hero & 3D Satellite:** `100vh` cover on a 12-column hairline grid, masked `Instrument Serif` headline, live UTC/orbit metadata, magnetic CTAs, adapter-driven marquee ticker, and interactive V3 3D spacecraft.
-- **Overview (`01`):** Asymmetric `TOTAL ALERTS` count-up anchor (`LOW / MED / HIGH / CRIT` strip), `LATEST ANOMALY SCORE` sparkline, live `SATELLITE HEALTH`, `CHANNELS MONITORED`, and `DATA WINDOW`.
+- **Hero & 3D Satellite:** `100vh` cover on a 12-column hairline grid, masked `Instrument Serif` headline, orbital night Earth backdrop + deterministic starfield, live UTC/orbit metadata in a frosted `.glass` grid, magnetic CTAs, adapter-driven marquee ticker, and transparent V3 3D spacecraft viewport.
+- **Overview (`01`):** Asymmetric `.glass` `TOTAL ALERTS` count-up anchor (`LOW / MED / HIGH / CRIT` strip), `LATEST ANOMALY SCORE` sparkline, live `SATELLITE HEALTH`, `CHANNELS MONITORED`, and `DATA WINDOW` over a flipped orbital backdrop.
 - **Telemetry (`02`):** Synced sticky filter bar, 6-tile **Channel Health** strip (`NORMAL` / `NEAR THRESHOLD` / `IN ALERT`), stacked subplots with dash differentiation, clickable `A-00X` hatched anomaly bands, synced vertical spike line + live hover readout bar, and prev/next `JUMP TO ALERT`.
 - **Anomaly Scoring:** Reconstruction-style score trace (`ANOMALY_THRESHOLD = 0.70`), solid square breach markers, channel × time greyscale heatmap, anomaly count per channel, and `METHOD` strip.
 - **Alerts (`03`):** Full-width sortable table (`ID`, `START UTC`, `DURATION`, `PEAK SCORE`, `SEVERITY`, `TOP CHANNELS`), `NO ALERTS DETECTED` empty state, and `EXPORT CSV` (`sat07-alerts.csv`).
 - **Explainability:** Auto-generated one-line attribution sentence, sorted horizontal channel-contribution bars, and mini zoomed trace of the primary driver channel.
 - **Normal vs Abnormal:** `BOX` / `HIST` toggle, `Δσ` shift card, time-range synchronization, and summary statistics table.
 - **Insights (`04`):** Four auto-derived analytical cards with inline monochrome visualizations and subsystem figures.
-- **Theme, DEMO & Motion:** Dark/light invert toggle (`INV`/`DRK`), one-click `DEMO` button (selects first `CRIT` alert and scrolls to Section `03`), context-aware `mix-blend-mode: difference` cursor (`OPEN`, `ROTATE`, `VIEW`, chart crosshair), `1px` top scroll progress bar, auto-hiding nav, and optional `1.2s` session intro curtain.
+- **Theme, DEMO & Custom Cursor:** Dark/light invert toggle (`INV`/`DRK`), one-click `DEMO` button (selects first `CRIT` alert and scrolls to Section `03`), lazy-loaded 3D **Bolt (`B-07`)** exploration robot cursor (`follow`, `blink`, `click hop`, `OPEN`/`ROTATE`/`VIEW` labels, chart crosshair, native input cursor), `1px` top scroll progress bar, auto-hiding nav, and optional `1.2s` session intro curtain.
 
 ---
 
@@ -154,7 +154,7 @@ flowchart LR
 ```text
 ├── public/
 │   ├── data/                   # telemetry.csv, anomaly_scores.csv, alerts.json, channels.json, manifest.json
-│   └── images/                 # 7 local monochrome .webp assets (384.7 KB total)
+│   └── images/                 # Local .webp imagery (earth-night, footer-nebula, interlude, insights)
 ├── scripts/
 │   └── generate-mock-data.mjs  # Deterministic 5,000-row mock telemetry generator
 ├── docs/
@@ -230,10 +230,17 @@ All feature flags and constants live in [`src/config.js`](./src/config.js):
 
 | Constant | Default | Effect |
 |---|---|---|
-| `TEAM_NAME` | `'TEAM <YOUR TEAM NAME>'` | Team credit displayed in the footer |
+| `TEAM_NAME` | `'PROMETHUS'` | Team credit displayed in the footer |
 | `SATELLITE_VERSION` | `3` | `3` loads V3 aerospace satellite, `2` loads V2, `1` loads legacy V1 |
-| `USE_SATELLITE_V2` | `true` | Legacy fallback flag when `SATELLITE_VERSION` is not `3` |
-| `IMAGES_ENABLED` | `true` | Toggles Hero limb, Interlude band, Insights figures, and Footer horizon |
+| `SATELLITE_SCALE_BOOST` | `1.12` | Multiplier for V3 satellite `fitScale` and orbit ring (`1.0` restores baseline) |
+| `IMAGES_ENABLED` | `true` | Toggles Hero, Overview, Interlude, Insights, and Footer imagery |
+| `IMAGE_COLOUR` | `true` | Enables subtle colour photography and cold-blue `Figure` tint (`false` = strict greyscale) |
+| `GLASS_PANELS` | `true` | Toggles frosted `.glass` panels on Hero info grid and Overview cards |
+| `HERO_STARS` | `true` | Toggles seeded starfield overlay in Hero and Footer (dark theme only) |
+| `TRANSPARENT_SATELLITE_FRAME` | `true` | Makes the 3D satellite frame and WebGL canvas transparent over Hero Earth |
+| `FOOTER_IMAGE` | `'nebula'` | `'nebula'` uses `footer-nebula.webp`; `'earth'` restores `earth-night.webp` |
+| `CURSOR_STYLE` | `'robot'` | `'robot'` loads 3D Bolt cursor; `'square'` restores outline square cursor |
+| `ROBOT_MOTION_LEVEL` | `'light'` | `'light'` keeps follow, blink, and click hop; `'full'` enables idle/emotes |
 | `INTRO_ENABLED` | `true` | Toggles the session-once `1.2s` mono intro curtain |
 | `ANOMALY_THRESHOLD` | `0.7` | Shared threshold across Overview sparkline, Telemetry score plot/`METHOD`, and Insights gauge |
 
@@ -254,15 +261,17 @@ All feature flags and constants live in [`src/config.js`](./src/config.js):
 
 ## 15. Performance
 
-Verified `npm run build` output (`2562` modules):
+Verified `npm run build` output (`2564` modules):
 
 | Chunk | Minified Size | Gzip Size | Loading |
 |---|---:|---:|---|
-| `dist/assets/index-*.js` | `351.66 kB` | `109.10 kB` | Initial critical path |
-| `dist/assets/index-*.css` | `28.72 kB` | `6.95 kB` | Initial stylesheet |
+| `dist/assets/index-*.js` | `360.23 kB` | `111.57 kB` | Initial critical path |
+| `dist/assets/index-*.css` | `33.30 kB` | `7.78 kB` | Initial stylesheet |
+| `dist/assets/RobotCursor-*.js` | `15.22 kB` | `4.61 kB` | Lazy (`React.lazy`) |
+| `dist/assets/Alerts-*.js` | `17.47 kB` | `5.88 kB` | Lazy (`React.lazy`) |
+| `dist/assets/SatelliteCanvasV3-*.js` | `19.69 kB` | `6.08 kB` | Lazy (`React.lazy`) |
 | `dist/assets/Telemetry-*.js` | `24.47 kB` | `7.99 kB` | Lazy (`React.lazy`) |
-| `dist/assets/Alerts-*.js` | `17.48 kB` | `5.88 kB` | Lazy (`React.lazy`) |
-| `dist/assets/SatelliteCanvasV3-*.js` | `916.60 kB` | `251.76 kB` | Lazy (`React.lazy`) |
+| `dist/assets/Lightformer-*.js` | `897.37 kB` | `246.31 kB` | Shared lazy R3F/Drei chunk |
 | `dist/assets/plotlyTheme-*.js` | `4,685.90 kB` | `1,420.07 kB` | Shared lazy Plotly chunk |
 
 ---
@@ -290,7 +299,7 @@ For Round 3, a windowed multichannel autoencoder / LSTM model will compute `anom
 
 ## 18. Image & Data Credits
 
-- **Imagery (`public/images/`):** Local monochrome `.webp` assets (`384.7 KB` total) stored directly in the repository (zero external hotlinking).
+- **Imagery (`public/images/`):** Local `.webp` assets stored directly in the repository (zero external hotlinking).
 - **Typography:** `Instrument Serif`, `JetBrains Mono`, and `Inter Tight` via Google Fonts (SIL Open Font License).
 - **Libraries:** React, Vite, Tailwind CSS, Plotly.js, Three.js / R3F / Drei, Framer Motion, Lenis, Lucide.
 
