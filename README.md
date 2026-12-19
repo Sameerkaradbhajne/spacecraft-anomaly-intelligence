@@ -9,9 +9,11 @@
 [![Three.js](https://img.shields.io/badge/Three.js-0.169.0-000000?style=flat-square&logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-000000?style=flat-square)](./LICENSE)
 [![Build](https://img.shields.io/badge/Vite_Build-Passing-000000?style=flat-square)](#15-performance)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://spacecraft-anomaly-intelligence-y5r.vercel.app/)
 
 An editorial, high-contrast telemetry workspace built on a strict monochrome system (`0px` border radius, `1px` hairline grid, tabular engineering readouts) with interactive Plotly.js diagnostics, a procedural Three.js 3D spacecraft model, a lazy-loaded 3D robot cursor (`Bolt B-07`), and a single plug-and-play data adapter layer.
 
+- **Live Demo:** https://spacecraft-anomaly-intelligence-y5r.vercel.app/
 - **Repository:** https://github.com/Sameerkaradbhajne/spacecraft-anomaly-intelligence
 - **Local Preview:** `http://localhost:5173` (via `npm run dev`)
 - **Team:** `PROMETHUS`
