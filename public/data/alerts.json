@@ -4,7 +4,7 @@
     "type": "SOLAR_DROP",
     "start_time": "2026-12-15T10:20:00.000Z",
     "end_time": "2026-12-15T11:50:00.000Z",
-    "peak_score": 0.54,
+    "peak_score": 0.6235,
     "severity": "LOW",
     "channel_contributions": {
       "batt_v": 0.24,
@@ -20,7 +20,7 @@
     "type": "BATTERY_SAG",
     "start_time": "2026-12-16T00:40:00.000Z",
     "end_time": "2026-12-16T01:45:00.000Z",
-    "peak_score": 0.71,
+    "peak_score": 0.7542,
     "severity": "MED",
     "channel_contributions": {
       "batt_v": 0.51,
@@ -36,7 +36,7 @@
     "type": "WHEEL_OSCILLATION",
     "start_time": "2026-12-16T16:10:00.000Z",
     "end_time": "2026-12-16T17:55:00.000Z",
-    "peak_score": 0.86,
+    "peak_score": 0.9315,
     "severity": "HIGH",
     "channel_contributions": {
       "batt_v": 0,
@@ -52,7 +52,7 @@
     "type": "THERMAL_RAMP",
     "start_time": "2026-12-17T07:20:00.000Z",
     "end_time": "2026-12-17T10:10:00.000Z",
-    "peak_score": 0.89,
+    "peak_score": 0.9283,
     "severity": "HIGH",
     "channel_contributions": {
       "batt_v": 0.14,
@@ -68,7 +68,7 @@
     "type": "ATTITUDE_LOSS_TRANSIENT",
     "start_time": "2026-12-17T23:20:00.000Z",
     "end_time": "2026-12-18T00:45:00.000Z",
-    "peak_score": 0.98,
+    "peak_score": 0.999,
     "severity": "CRIT",
     "channel_contributions": {
       "batt_v": 0.15,
